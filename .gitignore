@@ -1,0 +1,11 @@
+# Python backend
+backend/.venv/
+backend/runtime_data/
+backend/.pytest_cache/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/.test_dependencies/
+backend/.pytest_v2*/
+
+# Local backup
+backend_backup_before_unified_v2/

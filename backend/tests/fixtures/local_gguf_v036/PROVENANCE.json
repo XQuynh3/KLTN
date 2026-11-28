@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/abetlen/llama-cpp-python",
+  "revision": "v0.3.36",
+  "scope": "Python-source API contract fixtures only; never import the native llama module",
+  "files": {
+    "llama_cpp.py": "db8d48ce5003d8ed1bb690b3b529ae112ca71881110a43fb9acd164210848fd0",
+    "llama_chat_format.py": "b9e3ce37b1e09df6d90a13ed26b39d83759dcf2a616b4c1d329aae704d056d97"
+  }
+}

@@ -1,0 +1,568 @@
+[
+  {
+    "case_id": "D01",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D01",
+      "question_id": "D01-Q01",
+      "question": "Which three countries generated the highest Gross Positive Sales Value (KPI01) in March 2011, and what were their values?",
+      "question_type": "ranking",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-03-01",
+          "end": "2011-03-31"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none",
+          "country"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "country"
+      }
+    }
+  },
+  {
+    "case_id": "D02",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D02",
+      "question_id": "D02-Q01",
+      "question": "Give an overview of sales for 1-28 December 2009: gross positive sales value (KPI01), sales invoices (KPI05) and units sold (KPI04).",
+      "question_type": "overview",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-28"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI05",
+          "KPI04"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D03",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D03",
+      "question_id": "D03-Q01",
+      "question": "How many identifiable purchasing customers (KPI06) bought in 1-28 December 2009?",
+      "question_type": "overview",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-28"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI06"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D04",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D04",
+      "question_id": "D04-Q01",
+      "question": "Compare Austria's Gross Positive Sales Value (KPI01) in July 2011 with June 2011. Report both GBP values and the absolute change, and explain whether percentage growth can be calculated.",
+      "question_type": "comparison",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-07-01",
+          "end": "2011-07-31"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2011-06-01",
+          "end": "2011-06-30"
+        },
+        "filters": {
+          "country": "Austria",
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D05",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D05",
+      "question_id": "D05-Q01",
+      "question": "Compare Australia's Gross Positive Sales Value (KPI01) in 29 December 2009-25 January 2010 with 1-28 December 2009. Report both values and percentage change, and explain how the available records limit interpretation of the current window.",
+      "question_type": "comparison",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-29",
+          "end": "2010-01-25"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-28"
+        },
+        "filters": {
+          "country": "Australia",
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D06",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D06",
+      "question_id": "D06-Q01",
+      "question": "Report Gross Positive Sales Value (KPI01) for each month from June through December 2011 and describe the direction of change between consecutive complete months. Explain the coverage limitation affecting December.",
+      "question_type": "trend",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-06-01",
+          "end": "2011-12-09"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none",
+          "month"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "month"
+      }
+    }
+  },
+  {
+    "case_id": "D07",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D07",
+      "question_id": "D07-Q01",
+      "question": "Compare identifiable purchasing customers (KPI06) in 25 January-21 February 2011 with 28 December 2010-24 January 2011. Report both counts and percentage change, and explain the limitation caused by changing CustomerID coverage.",
+      "question_type": "comparison",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-01-25",
+          "end": "2011-02-21"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2010-12-28",
+          "end": "2011-01-24"
+        },
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI06"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D08",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D08",
+      "question_id": "D08-Q01",
+      "question": "Summarize gross sales, cancellations and signed transaction value (KPI01-KPI03) for 28 Dec 2010-24 Jan 2011.",
+      "question_type": "overview",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2010-12-28",
+          "end": "2011-01-24"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI02",
+          "KPI03"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D09",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D09",
+      "question_id": "D09-Q01",
+      "question": "Compare KPI01 and units sold (KPI04) between 23 Mar-19 Apr 2010 and 23 Feb-22 Mar 2010.",
+      "question_type": "mixed_signal",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2010-03-23",
+          "end": "2010-04-19"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2010-02-23",
+          "end": "2010-03-22"
+        },
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI04"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "D10",
+    "hold_generation": false,
+    "generation_scenario": {
+      "scenario_id": "D10",
+      "question_id": "D10-Q01",
+      "question": "Compare average Gross Positive Sales Value (KPI01) per calendar day in 22 December 2009-18 January 2010 (28 calendar days) with 1-21 December 2009 (21 calendar days). Report both GBP/day values and their percentage change, and explain why raw totals alone are misleading for these unequal windows.",
+      "question_type": "comparison",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-22",
+          "end": "2010-01-18"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-21"
+        },
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "H01",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H01",
+      "question_id": "H01-Q01",
+      "question": "Which three countries generated the highest KPI01 in January 2011, and what were their values?",
+      "question_type": "ranking",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-01-01",
+          "end": "2011-01-31"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none",
+          "country"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "country"
+      }
+    }
+  },
+  {
+    "case_id": "H02",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H02",
+      "question_id": "H02-Q01",
+      "question": "Compare Japan's Gross Positive Sales Value (KPI01) in 29 December 2009-25 January 2010 with 1-28 December 2009. Report both values and the absolute change, and explain whether percentage growth can be calculated.",
+      "question_type": "comparison",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-29",
+          "end": "2010-01-25"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-28"
+        },
+        "filters": {
+          "country": "Japan",
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "H03",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H03",
+      "question_id": "H03-Q01",
+      "question": "Compare KPI01, KPI02 and KPI03 for Spain between 1-28 Nov 2011 and 4-31 Oct 2011.",
+      "question_type": "mixed_signal",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-11-01",
+          "end": "2011-11-28"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2011-10-04",
+          "end": "2011-10-31"
+        },
+        "filters": {
+          "country": "Spain",
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI02",
+          "KPI03"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "H04",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H04",
+      "question_id": "H04-Q01",
+      "question": "Summarize KPI01 and KPI05 for 19 Nov-16 Dec 2011.",
+      "question_type": "overview",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2011-11-19",
+          "end": "2011-12-16"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI05"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "H05",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H05",
+      "question_id": "H05-Q01",
+      "question": "For United Kingdom product 48138 in 1-28 December 2009, report Gross Positive Sales Value (KPI01), Cancellation Value (KPI02) and Signed Transaction Value (KPI03).",
+      "question_type": "overview",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2009-12-01",
+          "end": "2009-12-28"
+        },
+        "comparison_enabled": false,
+        "comparison_period": null,
+        "filters": {
+          "country": "United Kingdom",
+          "product": "48138"
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI01",
+          "KPI02",
+          "KPI03"
+        ],
+        "group_by": "none"
+      }
+    }
+  },
+  {
+    "case_id": "H06",
+    "hold_generation": true,
+    "generation_scenario": {
+      "scenario_id": "H06",
+      "question_id": "H06-Q01",
+      "question": "Compare sales invoices (KPI05) and identifiable purchasing customers (KPI06) in 18 May-14 June 2010 with 20 April-17 May 2010. Report both periods' values and percentage changes, and explain the identification-coverage limitation for interpreting customer changes.",
+      "question_type": "mixed_signal",
+      "role_goal": "Answer the stated analytical question using only the authorized transaction scope.",
+      "scope": {
+        "analysis_period": {
+          "start": "2010-05-18",
+          "end": "2010-06-14"
+        },
+        "comparison_enabled": true,
+        "comparison_period": {
+          "start": "2010-04-20",
+          "end": "2010-05-17"
+        },
+        "filters": {
+          "country": null,
+          "product": null
+        },
+        "permitted_groupings": [
+          "none"
+        ]
+      },
+      "preparation": {
+        "version": "views-v2.0",
+        "kpi_ids": [
+          "KPI05",
+          "KPI06"
+        ],
+        "group_by": "none"
+      }
+    }
+  }
+]

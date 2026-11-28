@@ -1,0 +1,4 @@
+fastapi==0.161.1
+pandas==2.3.3
+pydantic==2.14.1
+httpx==0.28.1
