@@ -43,21 +43,6 @@ Nếu BE/FE đang được chạy thủ công, chỉ dừng BE cũ và bật BE 
 của venv: `backend/venv/bin/python colab/run_local_3b.py` (hoặc `.venv`).
 FE/tunnel thủ công tiếp tục dùng cổng BE cũ. Không cần file cập nhật riêng.
 
-## Mã truy cập phần chấm
-
-Lúc bật share, script tạo `EVALUATOR_API_KEY` ngẫu nhiên trong `backend/.env`
-nếu chưa có, giữ nguyên mã đã cấu hình và in mã chấm tại terminal máy host.
-Nhập mã đó vào ô Evaluator key ở Page 4; Annotator ID dùng ID người chấm cố định.
-Mã không được đưa vào Git hoặc frontend. Khi cần xem lại tại máy host:
-
-```fish
-backend/venv/bin/python colab/configure_evaluator.py --show
-```
-
-Nếu web trả `EVALUATOR_NOT_CONFIGURED`, BE đang chạy chưa có mã. Sau khi pull
-code mới, restart share để nạp mã; nhập một mã bất kỳ vào FE không cấu hình
-được BE đang chạy. Lệnh `run_local_3b.py --check` vẫn chỉ kiểm tra và không tạo mã.
-
 ## Kiểm tra một lượt trước khi chạy nhiều case
 
 1. Mở D01 trên FE. Reference phải ở trạng thái ready. Code mới lưu CSV theo

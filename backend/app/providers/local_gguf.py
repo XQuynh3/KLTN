@@ -196,14 +196,28 @@ class LocalGGUFProvider:
                   "context_limit": context, "actual_http_attempts": 0, "logical_calls": 0,
                   "transport": "local_in_process",
                   "token_usage_status": "unknown", "request_started_at": _utc(), "request_ended_at": None}
-        if input_tokens + max_output_tokens > context:
+        # Leave a small safety margin; shrink reserved output when the prompt is large so
+        # auto-evaluator / writer calls can still run inside the pinned 8192 context.
+        context_safety = 32
+        min_output_tokens = 256 if task == "auto_evaluator" else 64
+        available_output = context - input_tokens - context_safety
+        if available_output < min_output_tokens:
             timing["context_check"] = "rejected_before_inference"
             audit["response"] = {"status": "not_dispatched", "reason": "context_limit_exceeded"}
             raise HTTPException(413, detail={"code": "LOCAL_CONTEXT_LIMIT_EXCEEDED", "provider": self.name,
                 "model": MODEL_ID, "failed_stage": task, "request_timing": timing,
                 "request_audit": audit, "input_tokens": input_tokens,
                 "reserved_output_tokens": max_output_tokens, "context_limit": context,
+                "available_output_tokens": max(0, available_output),
                 "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()})
+        if max_output_tokens > available_output:
+            timing["max_output_tokens_requested"] = max_output_tokens
+            timing["max_output_tokens_reduced_to_fit_context"] = available_output
+            max_output_tokens = available_output
+            request_body["max_tokens"] = max_output_tokens
+            timing["reserved_output_tokens"] = max_output_tokens
+            config = {**config, "max_output_tokens": max_output_tokens,
+                      "max_output_tokens_reduced_to_fit_context": True}
 
         timing["context_check"] = "passed"
         started = time.perf_counter()

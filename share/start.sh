@@ -114,8 +114,6 @@ for value in sys.argv[1:]:
             sys.exit(f"Port {value} is unavailable: {exc}. Stop its existing process before starting share.")
 ' "$BE_PORT" "$FE_PORT"
 
-"$BE_PYTHON" "$ROOT/colab/configure_evaluator.py" --show
-
 CF="$(ensure_cloudflared)"
 
 started_pids=()

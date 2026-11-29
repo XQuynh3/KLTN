@@ -966,13 +966,13 @@ def test_unresolved_auto_response_never_yields_complete_profile(profile_status):
         raw["judgment_status"] = "incomplete"; raw["segmentation_complete"] = False
         raw["segmentation_unresolved_issues"] = ["missed factual text"]
     claim = _claim_record()
+    reference, judgment, annotation = _validate_fixture(raw, [claim])
+    score = auto_evaluation.score_evaluation(reference, annotation, allowed_grade_sources=("auto",))
+    assert judgment["judgment_status"] == "incomplete"
+    assert score["annotation_status"] == "incomplete"
     if profile_status == "unresolved_complete":
-        with pytest.raises(ValueError, match="cannot declare unresolved"):
-            _validate_fixture(raw, [claim])
+        assert "judgment_status_demoted_due_to_unresolved_issues" in judgment["unresolved_issues"]
     else:
-        reference, _, annotation = _validate_fixture(raw, [claim])
-        score = auto_evaluation.score_evaluation(reference, annotation, allowed_grade_sources=("auto",))
-        assert score["annotation_status"] == "incomplete"
         assert score["metrics"]["GC"]["value"] == 2 / 3
         assert score["metrics"]["QR"]["value"] == 3
         assert score["metrics"]["Clarity"]["value"] == 2

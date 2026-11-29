@@ -2,8 +2,7 @@
 
 One backend process shares one lazy model between writers, B3 and both Auto
 stages. --check verifies dependencies/file identity without loading weights or
-running inference. Real startup configures a missing evaluator key locally;
-research records and existing nonempty evaluator keys are preserved.
+running inference. Existing .env and research records are never rewritten.
 """
 from __future__ import annotations
 
@@ -46,7 +45,6 @@ def _ensure_cuda_library_path() -> None:
 _ensure_cuda_library_path()
 
 from app.providers import local_gguf  # noqa: E402
-from app.evaluator_setup import ensure_evaluator_key  # noqa: E402
 
 
 def profile_environment(model_path: Path) -> dict[str, str]:
@@ -126,8 +124,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         print("Dependency/file checks passed. No weights loaded, inference, Auto or API call performed.", flush=True)
         return 0
-    env["EVALUATOR_API_KEY"] = ensure_evaluator_key(BACKEND / ".env")
-    print("Evaluator access configured. View the key locally with colab/configure_evaluator.py --show.", flush=True)
     print("Starting one backend worker. Model loads on the first generation request.", flush=True)
     # Keep the same PID so share/stop.sh stops the actual backend, not a
     # launcher parent leaving a live model process behind on port 8000.
