@@ -47,6 +47,15 @@ export type BaselineRun = {
 }
 export type BaselineResult = { run?: BaselineRun; error?: string; loading?: boolean }
 export type BaselineResults = Partial<Record<BaselineMethod, BaselineResult>>
+type BaselineJob = {
+  job_id: string
+  snapshot_id: string
+  method: BaselineMethod
+  status: 'queued' | 'running' | 'completed' | 'failed'
+  run_id: string | null
+  run_status: 'completed' | 'partial' | 'failed' | null
+  error?: { code?: string; message?: string; run_id?: string } | null
+}
 
 export class ExperimentApiError extends Error {
   status: number
@@ -87,15 +96,38 @@ const baselineKey = (snapshotId: string, method: BaselineMethod) => `${snapshotI
 export const isBaselinePending = (snapshotId: string, method: BaselineMethod) => pendingBaselines.has(baselineKey(snapshotId, method))
 export const isAnyBaselinePending = () => pendingBaselines.size > 0
 export const releaseBaseline = (snapshotId: string, method: BaselineMethod) => { pendingBaselines.delete(baselineKey(snapshotId, method)) }
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const startBaselineJob = (snapshotId: string, method: BaselineMethod) => request<BaselineJob>('/api/summaries/generate-async', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ snapshot_id: snapshotId, method }),
+})
+const getBaselineJob = (jobId: string) => request<BaselineJob>(`/api/summaries/jobs/${encodeURIComponent(jobId)}`)
 export const generateBaseline = (snapshotId: string, method: BaselineMethod): Promise<BaselineRun> => {
   const key = baselineKey(snapshotId, method)
   const existing = pendingBaselines.get(key)
   if (existing) return existing
-  // No abort signal or client timeout: paced B3 runs may take several minutes.
-  const pending = request<BaselineRun>('/api/summaries/generate', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ snapshot_id: snapshotId, method }),
-  })
+  // Async job + polling avoids long-lived tunnel requests (HTTP 524).
+  const pending = (async () => {
+    const job = await startBaselineJob(snapshotId, method)
+    const startedAt = Date.now()
+    const timeoutMs = 15 * 60 * 1000
+    while (Date.now() - startedAt < timeoutMs) {
+      const current = await getBaselineJob(job.job_id)
+      if (current.status === 'completed') {
+        if (!current.run_id) {
+          throw new ExperimentApiError(500, 'GENERATION_COMPLETED_WITHOUT_RUN_ID: Missing run_id in completed job.')
+        }
+        return getBaselineRun(current.run_id)
+      }
+      if (current.status === 'failed') {
+        const code = current.error?.code ?? 'GENERATION_FAILED'
+        const message = current.error?.message ?? 'Request failed. Check the experiment and backend configuration.'
+        throw new ExperimentApiError(422, `${code}: ${message}`, current.error?.run_id ?? current.run_id ?? undefined)
+      }
+      await sleep(1800)
+    }
+    throw new ExperimentApiError(504, 'JOB_TIMEOUT: Baseline generation is taking too long. Retry this method.')
+  })()
   pendingBaselines.set(key, pending)
   return pending
 }

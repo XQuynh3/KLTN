@@ -8,6 +8,7 @@ import os
 from copy import deepcopy
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone
+from threading import Lock
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -29,6 +30,7 @@ from .schemas import (AnalyticsRequest, AnalyticsResponse, Annotation, Benchmark
                       Protocol, RunResponse, Snapshot, SummaryRequest)
 
 router = APIRouter(prefix="/api", tags=["Backend v2"])
+_SUMMARY_JOB_LOCK = Lock()
 
 
 def evaluator_access(x_evaluator_key: str | None = Header(default=None)):
@@ -766,6 +768,7 @@ def prepare_experiment(request: PrepareExperimentRequest):
 
 @router.post("/summaries/generate", response_model=RunResponse, response_model_exclude_unset=True)
 def summary(request: SummaryRequest, background_tasks: BackgroundTasks):
+    """Backward-compatible sync generation endpoint."""
     snapshot_for_reference = load_snapshot(request.snapshot_id)
     if snapshot_for_reference.get("provenance", {}).get("catalogue", {}).get("evaluation_mode") is True:
         matching = [ref for ref in list_json("graded_references_v2")
@@ -799,6 +802,143 @@ def summary(request: SummaryRequest, background_tasks: BackgroundTasks):
     if result.get("status") == "completed":
         enqueue_auto(result["run_id"], run_task=background_tasks)
     return result
+
+
+def _summary_job_key(request: SummaryRequest) -> str:
+    return digest({"snapshot_id": request.snapshot_id, "method": request.method,
+                   "config": request.config.model_dump(), "method_manifest": method_manifest()})
+
+
+def _summary_prerequisite_check(request: SummaryRequest) -> None:
+    snapshot_for_reference = load_snapshot(request.snapshot_id)
+    if snapshot_for_reference.get("provenance", {}).get("catalogue", {}).get("evaluation_mode") is True:
+        matching = [ref for ref in list_json("graded_references_v2")
+                    if ref.get("snapshot_id") == request.snapshot_id
+                    and ref.get("scenario_id") == snapshot_for_reference["identity"].get("scenario_id")
+                    and ref.get("question_id") == snapshot_for_reference["identity"].get("question_id")
+                    and ref.get("dataset_hash") == snapshot_for_reference["identity"].get("dataset_hash")
+                    and ref.get("reference_status") == "FROZEN" and ref.get("split") == "DEV"]
+        if not matching:
+            raise HTTPException(409, detail={"code": "P04_REFERENCE_NOT_READY",
+                                             "message": "Return to Experiment Setup and resolve the frozen-reference prerequisites before generating evaluation outputs."})
+        try:
+            candidate = matching[0]
+            context = "DEV" if candidate.get("split") == "DEV" else "HELD-OUT"
+            if candidate.get("provenance", {}).get("reference_adoption", {}).get("status") == "RETROSPECTIVE_DEV_ONLY":
+                context = "DEV"
+            validate_auto_reference(snapshot_for_reference, snapshot_for_reference["identity"],
+                                    candidate.get("reference_version"), context)
+        except Exception as exc:
+            raise HTTPException(409, detail={"code": "P04_REFERENCE_NOT_READY", "message": str(exc)}) from exc
+    refs = [r for r in list_json("evaluation_references_v2") if r["snapshot_id"] == request.snapshot_id]
+    if refs:
+        enforce_freeze(refs[0], request.config)
+    p04_refs = [r for r in list_json("graded_references_v2") if r.get("snapshot_id") == request.snapshot_id]
+    if any(r.get("provenance", {}).get("reference_adoption", {}).get("status") == "RETROSPECTIVE_DEV_ONLY"
+           for r in p04_refs):
+        raise HTTPException(409, detail={"code": "RETROSPECTIVE_DEV_SNAPSHOT_GENERATION_CLOSED"})
+    if p04_refs and p04_refs[-1].get("reference_status") == "PENDING":
+        raise HTTPException(409, detail={"code": "P04_REFERENCE_NOT_FROZEN"})
+
+
+def _summary_job_error(exc: Exception, run_id: str | None = None) -> dict:
+    if isinstance(exc, HTTPException):
+        detail = exc.detail if isinstance(exc.detail, dict) else {"message": str(exc.detail)}
+        payload = {"code": detail.get("code", f"HTTP_{exc.status_code}"),
+                   "message": detail.get("message", str(detail))}
+        if run_id:
+            payload["run_id"] = run_id
+        return payload
+    payload = {"code": type(exc).__name__, "message": str(exc)}
+    if run_id:
+        payload["run_id"] = run_id
+    return payload
+
+
+def _execute_summary_job(job_id: str) -> dict:
+    with _SUMMARY_JOB_LOCK:
+        job = get_json("summary_generation_jobs_v2", job_id)
+        if job.get("status") in ("completed", "failed"):
+            return job
+        if job.get("status") == "running":
+            return job
+        job.update(status="running", started_at=datetime.now(timezone.utc).isoformat(),
+                   updated_at=datetime.now(timezone.utc).isoformat(), error=None)
+        put_json("summary_generation_jobs_v2", job_id, job)
+
+    request = SummaryRequest(snapshot_id=job["snapshot_id"], method=job["method"], config=job["config"])
+    try:
+        result = generate(load_snapshot(request.snapshot_id), request.method, request.config)
+        if result.get("status") == "completed":
+            # No FastAPI BackgroundTasks in this worker path; execute immediately.
+            auto_job = enqueue_auto(result["run_id"])
+            if auto_job.get("status") == "queued" and auto_job.get("job_id"):
+                execute_auto_job(auto_job["job_id"])
+        job.update(status="completed" if result.get("status") == "completed" else "failed",
+                   run_id=result.get("run_id"), run_status=result.get("status"),
+                   updated_at=datetime.now(timezone.utc).isoformat())
+        if result.get("status") != "completed":
+            job["error"] = {"code": result.get("error_code") or "GENERATION_FAILED",
+                            "message": "Baseline generation did not complete.", "run_id": result.get("run_id")}
+    except Exception as exc:
+        job.update(status="failed", updated_at=datetime.now(timezone.utc).isoformat(),
+                   error=_summary_job_error(exc))
+    put_json("summary_generation_jobs_v2", job_id, job)
+    return job
+
+
+def _ensure_auto_for_completed_run(run_id: str) -> None:
+    """Ensure Auto evaluation is dispatched for a completed saved run."""
+    try:
+        run = get_json("runs_v2", run_id)
+    except HTTPException:
+        return
+    if run.get("status") != "completed":
+        return
+    try:
+        auto_job = enqueue_auto(run_id)
+    except Exception:
+        return
+    if auto_job.get("status") == "queued" and auto_job.get("job_id"):
+        try:
+            execute_auto_job(auto_job["job_id"])
+        except Exception:
+            # Never fail summary generation flow because of Auto background follow-up.
+            pass
+
+
+@router.post("/summaries/generate-async")
+def summary_async(request: SummaryRequest, background_tasks: BackgroundTasks):
+    _summary_prerequisite_check(request)
+    job_key = _summary_job_key(request)
+    with _SUMMARY_JOB_LOCK:
+        existing = next((item for item in list_json("summary_generation_jobs_v2")
+                         if item.get("job_key") == job_key and item.get("status") in ("queued", "running", "completed")), None)
+        if existing:
+            if existing.get("status") == "completed" and isinstance(existing.get("run_id"), str):
+                _ensure_auto_for_completed_run(existing["run_id"])
+            return existing
+        record = {
+            "job_id": new_id("sumjob"),
+            "job_key": job_key,
+            "snapshot_id": request.snapshot_id,
+            "method": request.method,
+            "config": request.config.model_dump(),
+            "status": "queued",
+            "run_id": None,
+            "run_status": None,
+            "error": None,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        put_json("summary_generation_jobs_v2", record["job_id"], record)
+    background_tasks.add_task(_execute_summary_job, record["job_id"])
+    return record
+
+
+@router.get("/summaries/jobs/{job_id}")
+def summary_job(job_id: str):
+    return get_json("summary_generation_jobs_v2", job_id)
 
 
 @router.get("/summaries/runs/{run_id}", response_model=RunResponse, response_model_exclude_unset=True)

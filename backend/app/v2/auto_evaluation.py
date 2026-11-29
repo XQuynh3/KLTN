@@ -24,7 +24,7 @@ from .analytics import digest, load_snapshot
 from .graded_evaluation import GradedEvaluationError, _validate_reference, score_evaluation
 
 AUTO_EF_VERSION = "p04-auto-ef-judgment-v13-entity-scoped-conflicts-and-membership-traces"
-AUTO_PROMPT_VERSION = "p04-auto-judgment-prompt-v13-local-compact-prefix"
+AUTO_PROMPT_VERSION = "p04-auto-judgment-prompt-v14-preserve-anchors-and-claim-evidence"
 AUTO_REPORT_VERSION = "p04-auto-evaluation-v15-independent-citation-inventory-and-hrr"
 
 
@@ -74,7 +74,7 @@ LOCAL_PROMPT = """Evaluate the summary against the frozen P04 reference. Inputs 
 Return JSON only. Use each expected_facts[].fact_id verbatim as an ef_assessments key (never EF_ID).
 Required keys: ef_assessments, recovered_claims, claim_assessments, qualification_assessments, question_relevance, clarity, segmentation_complete, unresolved_issues, judgment_status.
 Example shape: {"ef_assessments":{"D01-EF01":{"grade":0,"status":"complete","claim_ids":[],"supporting_spans":[{"start":0,"end":12,"text":"exact quote"}],"reason":"...","evidence_refs":[],"omission_confirmed":true,"unresolved_issues":[]}},"recovered_claims":[],"claim_assessments":[{"claim_id":"AC001","factual_status":"factual","canonical_claim_id":null,"classification":null,"quantitative":true,"numerical_status":"unassessed","scope_status":"UNASSESSABLE","citation_review_status":"unassessed","citation_checks":[],"status":"incomplete","reason":"...","unresolved_issues":[]}],"qualification_assessments":{},"question_relevance":0,"clarity":0,"segmentation_complete":true,"unresolved_issues":[],"judgment_status":"complete"}
-Rules: use only allowed_grades; if uncertain set grade null and status incomplete; every positive EF grade MUST include nonempty supporting_spans copied verbatim from the summary with exact start/end offsets and should link claim_ids when a matching extracted claim exists; claim classes are S/U/C; qualification_assessments is {} when required_qualifications is empty; question_relevance 0-3; clarity 0-2; unresolved_issues must be [] when judgment_status is complete; assess every EF and every extracted claim ID; do not invent recovered claims unless a verbatim summary assertion was missed.
+Rules: grade each EF only with its allowed_grades and the supplied anchors rubric for that fact_id; if uncertain set grade null and status incomplete; every positive EF grade MUST include nonempty supporting_spans copied verbatim from the summary with exact start/end offsets and should link claim_ids when a matching extracted claim exists; use each claim's evidence when judging support/contradiction; claim classes are S/U/C; qualification_assessments is {} when required_qualifications is empty; question_relevance 0-3; clarity 0-2; unresolved_issues must be [] when judgment_status is complete; assess every EF and every extracted claim ID; do not invent recovered claims unless a verbatim summary assertion was missed.
 EVALUATION INPUT JSON:
 """
 
@@ -491,8 +491,44 @@ def _provider_failure(exc: Exception, selected: Any) -> dict:
             "usage": detail.get("usage"), "request_timing": request_timing, "error": error}
 
 
+def _compact_claim_evidence(evidence) -> list | None:
+    """Preserve deterministic evidence rows; drop only bulky nested diagnostics."""
+    if not isinstance(evidence, list) or not evidence:
+        return evidence if isinstance(evidence, list) else None
+    compacted = []
+    for item in evidence:
+        if not isinstance(item, dict):
+            compacted.append(item)
+            continue
+        row = {
+            key: item.get(key)
+            for key in ("table_ref", "status", "reason", "match_type", "kpi", "entity", "period")
+            if item.get(key) is not None
+        }
+        reference_row = item.get("reference_row")
+        if isinstance(reference_row, dict) and reference_row:
+            # Keep the full verified row content the judge needs; omit only oversized blobs.
+            row["reference_row"] = {
+                key: value for key, value in reference_row.items()
+                if key not in {"raw_row", "source_rows", "debug", "diagnostics"}
+            }
+        extraction = item.get("extraction")
+        if isinstance(extraction, dict) and extraction:
+            row["extraction"] = {
+                key: extraction.get(key)
+                for key in ("number", "number_text", "numeric_kind", "entity", "kpi", "period", "unit", "rank", "direction")
+                if extraction.get(key) is not None
+            }
+        compacted.append(row or deepcopy(item))
+    return compacted
+
+
 def _compact_claim_for_judgment(claim: dict) -> dict:
-    """Keep judgment-prompt claim fields; drop bulky diagnostics that blow local context."""
+    """Keep judgment-critical claim fields; drop only bulky diagnostics.
+
+    Rubric-adjacent evidence must remain available to the judge. Truncation should
+    prefer dropping diagnostics/occurrences, never anchors or claim evidence.
+    """
     span = claim.get("span") if isinstance(claim.get("span"), dict) else {}
     resolved = span.get("resolved") if isinstance(span.get("resolved"), dict) else {}
     extraction = claim.get("extraction") if isinstance(claim.get("extraction"), dict) else {}
@@ -508,25 +544,43 @@ def _compact_claim_for_judgment(claim: dict) -> dict:
                 "kpi", "numeric_kpi", "citations", "filters", "period", "unit"):
         if extraction.get(key) is not None:
             compact[key] = extraction.get(key)
+    evidence = _compact_claim_evidence(claim.get("evidence"))
+    if evidence is not None:
+        compact["evidence"] = evidence
+    candidate_evidence = _compact_claim_evidence(claim.get("candidate_evidence"))
+    if candidate_evidence:
+        compact["candidate_evidence"] = candidate_evidence
     citation_check = claim.get("citation_check")
     if isinstance(citation_check, dict):
         compact["citation_check"] = {
             key: citation_check.get(key)
-            for key in ("status", "citations", "supports_claim")
+            for key in ("status", "citations", "supports_claim", "resolves_to_evidence",
+                        "points_to_matching_evidence")
             if key in citation_check
         }
     scope = claim.get("scope_compliance")
     if isinstance(scope, dict) and scope.get("status") is not None:
         compact["scope_status"] = scope.get("status")
+        if scope.get("period") is not None:
+            compact["scope_period"] = scope.get("period")
+    claim_type = claim.get("claim_type_resolution")
+    if isinstance(claim_type, dict) and claim_type.get("type") is not None:
+        compact["claim_type"] = claim_type.get("type")
     return {key: value for key, value in compact.items() if value is not None}
 
 
 def _compact_expected_fact_for_judgment(fact: dict) -> dict:
-    return {
+    """Keep the full EF anchors rubric; drop only non-grading metadata such as weight_reason."""
+    compact = {
         key: fact.get(key)
         for key in ("fact_id", "statement", "weight", "allowed_grades", "evidence_refs", "numeric_policy")
         if fact.get(key) is not None
     }
+    anchors = fact.get("anchors")
+    if isinstance(anchors, dict) and anchors:
+        # Preserve every grade rubric string/object the reference supplies.
+        compact["anchors"] = deepcopy(anchors)
+    return compact
 
 
 def _prepare_judgment_prompt(payload: dict) -> str:

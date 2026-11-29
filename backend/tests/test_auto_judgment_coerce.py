@@ -113,12 +113,12 @@ def test_validate_accepts_coerced_small_model_judgment():
     assert judgment["segmentation_complete"] is False
 
 
-def test_prepare_judgment_prompt_compacts_claims():
+def test_prepare_judgment_prompt_preserves_anchors_and_claim_evidence():
     fat_claim = {
         "claim_id": "AC001",
         "quote": "United Kingdom led.",
-        "status": "NEEDS_REVIEW",
-        "reason": "scope unclear",
+        "status": "SUPPORTED",
+        "reason": "exact match",
         "span": {
             "model_reported": {"start": 0, "end": 10},
             "resolved": {"start": 0, "end": 19},
@@ -128,8 +128,19 @@ def test_prepare_judgment_prompt_compacts_claims():
         },
         "extraction_validation": {"status": "ANCHORED", "version": "v1", "diagnostics": ["x" * 200]},
         "extraction": {"quote": "United Kingdom led.", "start": 0, "end": 19, "entity": ["United Kingdom"], "number": 1},
-        "evidence": [{"table_ref": "VIEW01", "reference_row": {"value": 1}}],
+        "evidence": [{
+            "table_ref": "VIEW01",
+            "status": "SUPPORTED",
+            "reference_row": {"value": 1, "entity": "United Kingdom", "raw_row": {"noise": True}},
+            "debug": {"skip": True},
+        }],
         "field_diagnostics": [{"field": "rank", "status": "UNRESOLVED"}],
+    }
+    anchors = {
+        "0": "Required assertion omitted or contradicted with no usable correct answer.",
+        "1": "UNUSED: this single assertion has no partial unit.",
+        "2": "UNUSED: unresolved or conflicting assertions require review under the binary anchor.",
+        "3": "Clearly and correctly states this assertion in its required context.",
     }
     payload = {
         "summary": "United Kingdom led.",
@@ -139,8 +150,18 @@ def test_prepare_judgment_prompt_compacts_claims():
             "weight": 1,
             "allowed_grades": [0, 1, 2, 3],
             "evidence_refs": ["VIEW01"],
-            "anchors": {"0": "absent", "3": "complete"},
+            "anchors": anchors,
             "weight_reason": "long " * 40,
+        }, {
+            "fact_id": "D01-EF02",
+            "statement": "NL second",
+            "weight": 1,
+            "allowed_grades": [0, 3],
+            "evidence_refs": ["VIEW01"],
+            "anchors": {
+                "0": "Netherlands assertion missing.",
+                "3": "Netherlands assertion stated correctly.",
+            },
         }],
         "extracted_and_verified_claims": [fat_claim],
         "trusted_evidence_inventory": ["VIEW01"],
@@ -149,5 +170,17 @@ def test_prepare_judgment_prompt_compacts_claims():
     assert "field_diagnostics" not in prompt
     assert "extraction_validation" not in prompt
     assert "weight_reason" not in prompt
+    assert '"noise"' not in prompt
     assert "D01-EF01" in prompt
-    assert _compact_claim_for_judgment(fat_claim)["claim_id"] == "AC001"
+    assert anchors["0"] in prompt
+    assert anchors["3"] in prompt
+    assert "Netherlands assertion stated correctly." in prompt
+    assert prompt.count('"anchors"') == 2
+    assert "United Kingdom" in prompt
+    assert '"table_ref":"VIEW01"' in prompt or '"table_ref": "VIEW01"' in prompt
+    assert '"value":1' in prompt or '"value": 1' in prompt
+    compacted = _compact_claim_for_judgment(fat_claim)
+    assert compacted["claim_id"] == "AC001"
+    assert compacted["evidence"][0]["table_ref"] == "VIEW01"
+    assert compacted["evidence"][0]["reference_row"]["value"] == 1
+    assert "raw_row" not in compacted["evidence"][0]["reference_row"]
