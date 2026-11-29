@@ -33,10 +33,15 @@ ensure_cloudflared() {
     echo "$BIN/cloudflared"
     return
   fi
-  echo "Downloading cloudflared into share/bin ..."
+  echo "Downloading cloudflared into share/bin ..." >&2
   local url="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
-  curl -fsSL -o "$BIN/cloudflared" "$url"
-  chmod +x "$BIN/cloudflared"
+  local partial="$BIN/cloudflared.download"
+  if ! curl -fsSL -o "$partial" "$url"; then
+    rm -f "$partial"
+    return 1
+  fi
+  chmod +x "$partial"
+  mv "$partial" "$BIN/cloudflared"
   echo "$BIN/cloudflared"
 }
 
@@ -51,8 +56,13 @@ is_running() {
 wait_http() {
   local url="$1"
   local name="$2"
+  local pid="$3"
   local i
   for i in $(seq 1 40); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "$name exited during startup. Check: $LOGDIR/$name.log" >&2
+      return 1
+    fi
     if curl -fsS -o /dev/null "$url" 2>/dev/null; then
       echo "$name ready"
       return 0
@@ -60,7 +70,7 @@ wait_http() {
     sleep 0.5
   done
   echo "$name did not become ready: $url"
-  exit 1
+  return 1
 }
 
 if is_running "$PIDDIR/backend.pid" || is_running "$PIDDIR/frontend.pid" || is_running "$PIDDIR/tunnel.pid"; then
@@ -86,7 +96,32 @@ if [[ "$PROFILE" == "local-3b" ]]; then
   "$BE_PYTHON" "$ROOT/colab/run_local_3b.py" --check
 fi
 
+# Stop before launching a second backend or accidentally sharing an old app.
+"$BE_PYTHON" -c 'import socket,sys
+for value in sys.argv[1:]:
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("127.0.0.1", int(value)))
+        except OSError as exc:
+            sys.exit(f"Port {value} is unavailable: {exc}. Stop its existing process before starting share.")
+' "$BE_PORT" "$FE_PORT"
+
 CF="$(ensure_cloudflared)"
+
+started_pids=()
+started_pidfiles=()
+cleanup_failed_start() {
+  local status="$?"
+  if [[ "$status" -ne 0 ]]; then
+    local pid pidfile
+    for pid in "${started_pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+    for pidfile in "${started_pidfiles[@]}"; do rm -f "$pidfile"; done
+    rm -f "$SHARE/public_url.txt"
+  fi
+  return "$status"
+}
+trap cleanup_failed_start EXIT
 
 echo "Starting backend :$BE_PORT ..."
 (
@@ -97,8 +132,10 @@ echo "Starting backend :$BE_PORT ..."
   exec "$BE_PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$BE_PORT"
 ) >"$LOGDIR/backend.log" 2>&1 &
 echo $! >"$PIDDIR/backend.pid"
+started_pids+=("$!")
+started_pidfiles+=("$PIDDIR/backend.pid")
 
-wait_http "http://127.0.0.1:$BE_PORT/docs" "backend"
+wait_http "http://127.0.0.1:$BE_PORT/docs" "backend" "${started_pids[0]}"
 
 echo "Starting frontend :$FE_PORT (API proxied) ..."
 (
@@ -108,8 +145,10 @@ echo "Starting frontend :$FE_PORT (API proxied) ..."
   exec ./node_modules/.bin/vite --config "$ROOT/frontend/vite.share.config.ts" --host 127.0.0.1 --port "$FE_PORT"
 ) >"$LOGDIR/frontend.log" 2>&1 &
 echo $! >"$PIDDIR/frontend.pid"
+started_pids+=("$!")
+started_pidfiles+=("$PIDDIR/frontend.pid")
 
-wait_http "http://127.0.0.1:$FE_PORT/" "frontend"
+wait_http "http://127.0.0.1:$FE_PORT/" "frontend" "${started_pids[1]}"
 
 echo "Starting Cloudflare quick tunnel ..."
 : >"$LOGDIR/tunnel.log"
@@ -117,6 +156,8 @@ echo "Starting Cloudflare quick tunnel ..."
   exec "$CF" tunnel --url "http://127.0.0.1:$FE_PORT"
 ) >"$LOGDIR/tunnel.log" 2>&1 &
 echo $! >"$PIDDIR/tunnel.pid"
+started_pids+=("$!")
+started_pidfiles+=("$PIDDIR/tunnel.pid")
 
 PUBLIC_URL=""
 for i in $(seq 1 30); do

@@ -90,8 +90,11 @@ def requests_daily_rates(scenario):
 
 def enforce_casebook_local_provider(snapshot, provider):
     """This zero-API-budget cohort must never silently use a hosted provider."""
-    if (snapshot.get("provenance", {}).get("catalogue", {}).get("version") == "retail-ii-casebook16-v1"
-            and getattr(provider, "name", None) not in {"local_gguf", "mock"}):
+    case_ids = {f"D{i:02}" for i in range(1, 11)} | {f"H{i:02}" for i in range(1, 7)}
+    is_casebook = (snapshot.get("identity", {}).get("scenario_id") in case_ids
+                   or snapshot.get("generation_scenario", {}).get("scenario_id") in case_ids
+                   or snapshot.get("provenance", {}).get("catalogue", {}).get("version") == "retail-ii-casebook16-v1")
+    if is_casebook and getattr(provider, "name", None) not in {"local_gguf", "mock"}:
         raise HTTPException(409, detail={"code": "CASEBOOK16_LOCAL_PROVIDER_REQUIRED",
             "message": "This cohort permits local_gguf only (mock for CPU tests). No hosted API request was made."})
 
@@ -137,7 +140,11 @@ def quality_signals(df, scope, dataset_id, kpi_ids):
         result = [r for r in result if r["type"] != "missing_customer_id"]
     from ..analytics import classify
     def add(kind, applies_to, details, message):
-        result.append({"condition_id": f"RC{len(result)+1:02d}", "type": kind,
+        used_ids = {row["condition_id"] for row in result}
+        next_number = len(result) + 1
+        while f"RC{next_number:02d}" in used_ids:
+            next_number += 1
+        result.append({"condition_id": f"RC{next_number:02d}", "type": kind,
                        "severity": "info", "applies_to": applies_to, "message": message, "details": details})
     bounds = df.invoice_date.dropna()
     if not bounds.empty:

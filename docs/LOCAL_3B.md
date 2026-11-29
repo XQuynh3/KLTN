@@ -19,6 +19,12 @@ không dùng reset/clean để bỏ qua. Setup dùng `backend/venv` hoặc `back
 cài runtime đã pin, tải đúng model (~2,15 GB) nếu thiếu và kiểm checksum.
 Setup không load weights hay chạy generation/Auto.
 
+Nhánh vận hành là `main`. Nhánh backend cũ `backend/gpu-runner` được cập nhật
+cùng phiên bản; không cần đổi sang nhánh `backend/ministral-3b-casebook16`.
+Phần đọc reference nhiều bảng/quality-condition đã có trong source Git,
+không cần chép file code reference riêng. Dataset và các record reference
+vẫn lấy từ bộ input đã cung cấp, không được tạo lại nhãn từ output model.
+
 Sau khi setup đạt, nếu dùng script share của repo, bật lại bằng:
 
 ```fish
@@ -27,6 +33,8 @@ bash share/start.sh --local-3b
 ```
 
 Lệnh này giữ cách proxy FE/BE và tunnel hiện có, nhưng chọn đúng profile 3B.
+Script kiểm tra cổng trước khi mở server, chỉ dùng binary Cloudflare đã tải
+xong và dọn các tiến trình vừa mở nếu startup thất bại. Lần tải đầu cũng được test.
 Quick tunnel khởi động lại có thể có URL mới. Model được load khi bấm Generate
 lần đầu và dùng chung một instance cho mọi tác vụ. `share/stop.sh` dừng được
 chính tiến trình BE. Lần bật lại tiếp theo dùng `bash share/start.sh --local-3b`.

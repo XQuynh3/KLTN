@@ -1029,17 +1029,28 @@ def _prepare_reference_readiness(target_snapshot: dict) -> dict:
                 (identity.get("dataset_hash"), source_identity.get("dataset_hash")))
         compare("processed_source_hashes", (target_snapshot.get("provenance", {}).get("processed_source_hash"),
                 source_snapshot.get("provenance", {}).get("processed_source_hash")), (target_bytes_hash, source_bytes_hash))
-        target_views = prepared_views(target_snapshot, frozen_source(target_snapshot))
-        source_views = prepared_views(source_snapshot, frozen_source(source_snapshot))
+        target_frame = frozen_source(target_snapshot)
+        source_frame = target_frame if target_bytes_hash == source_bytes_hash else frozen_source(source_snapshot)
+        target_views = prepared_views(target_snapshot, target_frame)
+        source_views = prepared_views(source_snapshot, source_frame)
         compare("recomputed_evidence_values", target_views, source_views)
         anchor_ids = {ref_id for fact in source_ref.get("expected_facts", []) for ref_id in fact.get("evidence_refs", [])}
         anchor_ids.update(ref_id for item in source_ref.get("required_qualifications", []) for ref_id in item.get("evidence_refs", []))
         source_views_by_id = {view.get("view_ref"): view for view in source_views}
         gold_view_id = source_ref.get("provenance", {}).get("gold_view_ref")
         gold_view = source_views_by_id.get(gold_view_id)
-        compare("rubric_evidence_anchors", bool(anchor_ids) and anchor_ids == {gold_view_id}
-                and bool(gold_view) and gold_view.get("provenance", {}).get("result_hash")
-                == source_ref.get("provenance", {}).get("gold_result_hash"), True)
+        if "evidence_anchor_manifest" in source_ref.get("provenance", {}):
+            from .reference_evidence import verify_anchor_manifest
+            anchors_valid, anchor_issues = verify_anchor_manifest(
+                source_ref, source_snapshot, source_frame, source_views,
+                target_snapshot, target_frame, target_views)
+            compare("rubric_evidence_anchors", anchors_valid, True)
+            if anchor_issues:
+                differences["evidence_anchor_issues"] = anchor_issues
+        else:
+            compare("rubric_evidence_anchors", bool(anchor_ids) and anchor_ids == {gold_view_id}
+                    and bool(gold_view) and gold_view.get("provenance", {}).get("result_hash")
+                    == source_ref.get("provenance", {}).get("gold_result_hash"), True)
         try:
             from .graded_evaluation import _validate_reference
             _validate_reference(source_ref)

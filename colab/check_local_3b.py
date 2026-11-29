@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = [
     "tests/test_local_3b_profile.py", "tests/test_local_3b_share.py",
     "tests/test_dataset_serialization.py", "tests/test_local_gguf_provider.py",
+    "tests/test_reference_anchor_manifest.py",
+    "tests/test_casebook_provider_guard.py",
     "tests/test_local_gguf_render_contract.py", "tests/test_v2.py",
     "tests/test_auto_pilot.py", "tests/test_auto_evaluation.py",
     "tests/test_review_workspace.py", "tests/test_graded_evaluation.py",
