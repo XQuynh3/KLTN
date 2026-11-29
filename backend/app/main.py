@@ -13,10 +13,11 @@ def load_backend_environment(env_file: Path = ENV_FILE) -> None:
     load_dotenv(env_file, override=False)
     # python-dotenv leaves an already-defined but empty process variable untouched.
     # Use the local secret only when the deployment/process environment has no value.
-    if not os.getenv("GROQ_API_KEY", "").strip():
-        local_key = dotenv_values(env_file).get("GROQ_API_KEY")
-        if isinstance(local_key, str) and local_key.strip():
-            os.environ["GROQ_API_KEY"] = local_key.strip()
+    for key_name in ("GROQ_API_KEY", "EVALUATOR_API_KEY"):
+        if not os.getenv(key_name, "").strip():
+            local_key = dotenv_values(env_file).get(key_name)
+            if isinstance(local_key, str) and local_key.strip():
+                os.environ[key_name] = local_key.strip()
 
 
 load_backend_environment()

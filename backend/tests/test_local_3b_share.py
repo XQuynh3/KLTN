@@ -45,6 +45,7 @@ class Local3BShareTests(unittest.TestCase):
         self.write_executable(self.python, '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$KL_TEST_TRACE"\n'
             'if [[ "$1" == "-c" ]]; then exec "$KL_TEST_REAL_PYTHON" "$@"; fi\n'
             'if [[ "$*" == *"--check"* ]]; then exit "${KL_TEST_EXIT:-0}"; fi\n'
+            'if [[ "$*" == *"configure_evaluator.py"* ]]; then exit 0; fi\n'
             'exec "$KL_TEST_SLEEP" 30\n')
         self.write_executable(self.root / "frontend/node_modules/.bin/vite",
                               '#!/usr/bin/env bash\nexec "$KL_TEST_SLEEP" 30\n')
