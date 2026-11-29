@@ -9,3 +9,9 @@ backend/.pytest_v2*/
 
 # Local backup
 backend_backup_before_unified_v2/
+
+# share online runtime
+share/bin/
+share/logs/
+share/.pids/
+share/public_url.txt
