@@ -3,7 +3,7 @@ import { Download, FileUp, Save, Send, Eye, EyeOff, Plus, RefreshCw, Play } from
 import {
   REVIEW_CONTRACT_VERSION, exportReviewBundle, exportAllReviewBundles, exportReviewData, getReviewCase, getReviewCases,
   getReviewDraft, getReviewSubmission, getReviewHrr, getReviewComparison, importReviewBundle, revealAuto,
-  saveReviewDraft, saveReviewHrr, submitReview, startAutoEvaluation, revealAssistedAuto, getAssistedReviewCase,
+  saveReviewDraft, saveReviewHrr, submitReview, startAutoEvaluation, getAutoEvaluationJob, revealAssistedAuto, getAssistedReviewCase,
 } from '../../../api/reviewWorkspace'
 import type { ReviewAnnotation, ReviewCase, ReviewCaseRow, ReviewClaim, ReviewEFAssessment, ReviewMetric, ReviewComparison } from '../../../api/reviewWorkspace'
 import { chooseAssistedFormSource } from './reviewFormSource'
@@ -192,7 +192,12 @@ export default function ReviewWorkspacePage({ initialSnapshotId = '', initialRun
   const resolvedRunId = methodAttempts.some(run => run.run_id === selectedRunId)
     ? selectedRunId : requestedMethodRun?.run_id ?? preferredAttempt(methodAttempts)?.run_id ?? ''
 
-  useEffect(() => { let active = true; Promise.resolve().then(() => { if (active) void loadCases() }); return () => { active = false } }, [loadCases])
+  useEffect(() => {
+    if (!apiKey || !annotatorId) return
+    let active = true
+    const timer = window.setTimeout(() => { if (active) void loadCases() }, 400)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [loadCases, apiKey, annotatorId])
   useEffect(() => { try { sessionStorage.setItem('review-evaluator-key', apiKey); sessionStorage.setItem('review-annotator-id', annotatorId) } catch { /* page stays usable */ } }, [apiKey, annotatorId])
   useEffect(() => { if (autoVisible) autoResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [autoVisible, reviewCase?.auto, comparison])
 
@@ -273,6 +278,17 @@ export default function ReviewWorkspacePage({ initialSnapshotId = '', initialRun
       const job = await startAutoEvaluation(apiKey, selectedCase.run_id, selectedCase.auto_status === 'failed' || selectedCase.auto_status === 'partial')
       setNotice(`Auto ${job.status} for saved run ${job.run_id}.${job.blocked_reason ? ` ${job.blocked_reason}` : ''}`)
       await loadCases()
+      const terminal = new Set(['completed', 'partial', 'failed', 'blocked'])
+      if (job.job_id && !terminal.has(job.status)) {
+        const startedAt = Date.now()
+        while (Date.now() - startedAt < 15 * 60 * 1000) {
+          await new Promise(resolve => window.setTimeout(resolve, 2000))
+          const current = await getAutoEvaluationJob(apiKey, job.job_id)
+          setNotice(`Auto ${current.status} for saved run ${current.run_id}.${current.blocked_reason ? ` ${current.blocked_reason}` : ''}`)
+          if (terminal.has(current.status)) break
+        }
+      }
+      await loadCases()
       if (selectedCase.discovery_status === 'selectable') await loadCase(selectedCase.run_id, false)
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to start Auto for this saved run.') }
     finally { setStartingAuto(false) }
@@ -318,9 +334,15 @@ export default function ReviewWorkspacePage({ initialSnapshotId = '', initialRun
     const text = selected.toString()
     setSelection({ text, start, end: start + text.length }); setError('')
   }
+  function nextClaimId(prefix: 'HC' | 'AUTO_', existing: ClaimDraft[]) {
+    const used = new Set(existing.map(claim => claim.claim_id).filter(Boolean))
+    let n = 1
+    while (used.has(prefix === 'HC' ? `HC${String(n).padStart(3, '0')}` : `AUTO_${n}`)) n += 1
+    return prefix === 'HC' ? `HC${String(n).padStart(3, '0')}` : `AUTO_${n}`
+  }
   function addSelectedClaim() {
     if (!selection) return
-    const id = `HC${String(form.claims.length + 1).padStart(3, '0')}`
+    const id = nextClaimId('HC', form.claims)
     if (form.claims.some(c => c.start === selection.start && c.end === selection.end)) { setError('That exact span is already annotated.'); return }
     const claim = claimFromText(selection.text, selection.start, selection.end, id)
     if (assistedMode) claim.assisted_provenance = humanAddedProvenance(annotatorId, 'Added manually from the selected exact span in the original output during Assisted review.')
@@ -335,7 +357,10 @@ export default function ReviewWorkspacePage({ initialSnapshotId = '', initialRun
     if (!text || !Number.isInteger(start) || !Number.isInteger(end) || reviewCase.output.slice(start, end) !== text) {
       setError(`Auto proposal ${proposal?.claim_id ?? '(unknown)'} has no exact source span; add or correct it from the original output.`); return
     }
-    const id = `AUTO_${String(proposal.claim_id ?? form.claims.length + 1)}`
+    const preferred = proposal?.claim_id ? `AUTO_${String(proposal.claim_id)}` : null
+    const id = preferred && !form.claims.some(claim => claim.claim_id === preferred)
+      ? preferred
+      : nextClaimId('AUTO_', form.claims)
     if (form.claims.some(claim => claim.claim_id === id)) { setNotice(`${id} is already in the assisted form.`); return }
     const claim = { ...claimFromText(text, start, end, id), classification: ['S','U','C'].includes(proposal.classification) ? proposal.classification : null,
       assisted_provenance: { accepted: true, label_source: 'auto', parent_proposal_id: proposal.claim_id,

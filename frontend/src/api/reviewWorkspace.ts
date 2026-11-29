@@ -72,13 +72,39 @@ export type ReviewComparison = { contract_version: string; run_id: string; valid
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
 
+function formatApiErrorDetail(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail
+  if (detail && typeof detail === 'object') {
+    const record = detail as Record<string, unknown>
+    if (typeof record.message === 'string' && record.message.trim()) {
+      const extras = [
+        Array.isArray(record.duplicate_claim_ids) && record.duplicate_claim_ids.length
+          ? `duplicates: ${record.duplicate_claim_ids.join(', ')}`
+          : null,
+        Array.isArray(record.blank_claim_indexes) && record.blank_claim_indexes.length
+          ? `blank indexes: ${record.blank_claim_indexes.join(', ')}`
+          : null,
+        typeof record.code === 'string' ? record.code : null,
+      ].filter(Boolean)
+      return extras.length ? `${record.message} (${extras.join('; ')})` : record.message
+    }
+    return JSON.stringify(detail)
+  }
+  return fallback
+}
+
 async function request<T>(path: string, key: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}/api/evaluations${path}`, {
     ...init, headers: { 'Content-Type': 'application/json', 'X-Evaluator-Key': key, ...init?.headers },
   })
   if (!response.ok) {
-    let message = `Evaluation API returned ${response.status}`
-    try { const body = await response.json() as { detail?: unknown }; message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail ?? body) } catch { /* keep HTTP status */ }
+    let message = response.status === 524
+      ? 'Evaluation API timed out through the tunnel (HTTP 524). Retry; long Auto/generation work should use job polling.'
+      : `Evaluation API returned ${response.status}`
+    try {
+      const body = await response.json() as { detail?: unknown }
+      message = formatApiErrorDetail(body.detail ?? body, message)
+    } catch { /* keep HTTP status / 524 guidance */ }
     throw new Error(message)
   }
   return response.json() as Promise<T>
@@ -90,7 +116,10 @@ async function requestJsonBlob(path: string, key: string): Promise<Blob> {
   })
   if (!response.ok) {
     let message = `Evaluation API returned ${response.status}`
-    try { const body = await response.json() as { detail?: unknown }; message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail ?? body) } catch { /* keep HTTP status */ }
+    try {
+      const body = await response.json() as { detail?: unknown }
+      message = formatApiErrorDetail(body.detail ?? body, message)
+    } catch { /* keep HTTP status */ }
     throw new Error(message)
   }
   return response.blob()
@@ -123,6 +152,8 @@ export const revealAuto = (key: string, runId: string, annotatorId: string) =>
   request<{ exposure_id: string; run_id: string; annotator_id: string; annotation_id: string }>('/graded/workspace/reveal-auto', key, { method: 'POST', body: JSON.stringify({ run_id: runId, annotator_id: annotatorId }) })
 export const startAutoEvaluation = (key: string, runId: string, retry = false) =>
   request<{ job_id: string; run_id: string; status: string; blocked_reason?: string | null; evaluation_id?: string }>('/graded/workspace/auto/start', key, { method: 'POST', body: JSON.stringify({ run_id: runId, retry }) })
+export const getAutoEvaluationJob = (key: string, jobId: string) =>
+  request<{ job_id: string; run_id: string; status: string; blocked_reason?: string | null; evaluation_id?: string | null; error_type?: string | null }>(`/graded/workspace/auto/jobs/${encodeURIComponent(jobId)}`, key)
 export const getReviewComparison = (key: string, runId: string, annotatorId: string) =>
   request<ReviewComparison>(`/graded/workspace/comparison/${encodeURIComponent(runId)}/${encodeURIComponent(annotatorId)}`, key)
 export const exportReviewBundle = (key: string, runId: string, annotatorId: string) =>

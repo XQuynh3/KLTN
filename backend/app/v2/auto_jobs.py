@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import os
 import traceback
-from threading import Lock
+from threading import Lock, Thread
 
 from fastapi import HTTPException
 
@@ -104,14 +104,21 @@ def _prior_identity_job(run_id: str, output_hash: str, reference_hash: str | Non
     return max(jobs, key=lambda j: (j.get("created_at", ""), j.get("attempt", 0))) if jobs else None
 
 
-def _schedule(job: dict, run_task) -> None:
-    if run_task is None:
-        return
+def _schedule(job: dict, run_task=None) -> None:
+    """Dispatch Auto off the HTTP request path.
+
+    Prefer an explicit scheduler (FastAPI BackgroundTasks / tests). When none is
+    provided, spawn a daemon thread so long local Auto runs cannot hold the
+    request worker and trigger Cloudflare HTTP 524 on unrelated Evaluation calls.
+    """
     with _QUEUE_LOCK:
         if job["job_id"] in _ACTIVE_JOB_IDS:
             return
         _ACTIVE_JOB_IDS.add(job["job_id"])
-    run_task.add_task(execute_auto_job, job["job_id"])
+    if run_task is not None:
+        run_task.add_task(execute_auto_job, job["job_id"])
+        return
+    Thread(target=execute_auto_job, args=(job["job_id"],), daemon=True, name=f"auto-{job['job_id']}").start()
 
 
 def enqueue_auto(run_id: str, *, reference_version: str | None = None, mode: str = "strict",

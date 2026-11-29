@@ -21,7 +21,7 @@ from .graded_evaluation import (score_evaluation, GradedEvaluationError, SCORER_
                                 numerical_reference_conflicts)
 from .auto_evaluation import AUTO_REPORT_VERSION, _reference as validate_auto_reference, evaluate_saved_run, evaluate_batch
 from .auto_pilot import _references as auto_reference_tables
-from .auto_jobs import enqueue_auto, execute_auto_job, latest_auto_state
+from .auto_jobs import enqueue_auto, latest_auto_state
 from .generation import generate, method_manifest
 from .catalogue import catalogue, resolve
 from .schemas import (AnalyticsRequest, AnalyticsResponse, Annotation, BenchmarkRequest, CatalogueResponse,
@@ -388,22 +388,105 @@ def _metric_details(reference, annotation, score, *, identity=None, evidence=Non
 
 @evaluator.get("/graded/workspace/cases")
 def p04_workspace_cases(annotator_id: str | None = None):
+    # Load each store once. The previous per-run list_json fan-out made this endpoint
+    # ~10s and easy to push past the Cloudflare tunnel budget under keystroke spam.
+    runs = [run for run in list_json("runs_v2") if run.get("method") in ("B1", "B2", "B3")]
+    references = [r for r in list_json("graded_references_v2") if r.get("protocol_version") == "P04-graded-v2"]
+    auto_by_id: dict[str, dict] = {}
+    for record in list_json("auto_evaluations_v2"):
+        evaluation_id = record.get("evaluation_id")
+        if isinstance(evaluation_id, str) and evaluation_id:
+            auto_by_id[evaluation_id] = record
+    auto_reports = list(auto_by_id.values())
+    auto_jobs = list_json("auto_evaluation_jobs_v2")
+    annotations = [a for a in list_json("graded_annotations_v2") if a.get("protocol_version") == "P04-graded-v2"]
+    snapshot_cache: dict[str, dict | None] = {}
+
+    def snapshot_for(snapshot_id: str):
+        if snapshot_id not in snapshot_cache:
+            try:
+                snapshot_cache[snapshot_id] = load_snapshot(snapshot_id)
+            except (KeyError, HTTPException):
+                snapshot_cache[snapshot_id] = None
+        return snapshot_cache[snapshot_id]
+
+    def reference_state(run: dict, snapshot: dict):
+        identity = snapshot.get("identity", {})
+        refs = [r for r in references
+                if r.get("snapshot_id") == run.get("snapshot_id")
+                and r.get("scenario_id") == run.get("scenario_id") == identity.get("scenario_id")
+                and r.get("question_id") == run.get("question_id") == identity.get("question_id")
+                and r.get("dataset_hash") == identity.get("dataset_hash")]
+        frozen_dev = [r for r in refs if r.get("split") == "DEV" and r.get("reference_status") == "FROZEN"]
+        if frozen_dev:
+            return max(frozen_dev, key=lambda x: x.get("created_at", "")), None
+        if refs:
+            if any(r.get("split") != "DEV" for r in refs):
+                return None, "Matching P04 reference is not in the DEV partition."
+            return None, "Matching P04 DEV reference is not frozen."
+        if any(r.get("snapshot_id") == run.get("snapshot_id") for r in references):
+            return None, "P04 reference identity mismatch: scenario, question, or dataset hash does not match this saved run and snapshot."
+        return None, (f"No frozen DEV P04 reference matches snapshot {run.get('snapshot_id')} "
+                      f"(scenario {identity.get('scenario_id', run.get('scenario_id'))}, "
+                      f"question {identity.get('question_id', run.get('question_id'))}).")
+
+    def latest_auto(run: dict, reference: dict):
+        output_hash = digest(run.get("summary") or "")
+        candidates = [r for r in auto_reports
+                      if r.get("run_id") == run.get("run_id") and r.get("auto_evaluation_version") == AUTO_REPORT_VERSION
+                      and r.get("snapshot_id") == run.get("snapshot_id")
+                      and r.get("source_identity", {}).get("run_id", run.get("run_id")) == run.get("run_id")
+                      and r.get("source_identity", {}).get("snapshot_hash") == run.get("source_snapshot_hash")
+                      and r.get("score", {}).get("scorer_version") == SCORER_VERSION
+                      and r.get("execution_status") in ("completed", "partial")
+                      and r.get("auto_assessment", {}).get("execution_status", r.get("execution_status")) == r.get("execution_status")
+                      and r.get("reference_identity", {}).get("reference_hash") == reference.get("reference_hash")
+                      and r.get("source_identity", {}).get("output_hash") == output_hash
+                      and not r.get("cache_provenance", {}).get("replay_mode")]
+        return max(candidates, key=lambda x: x.get("created_at", "")) if candidates else None
+
+    def latest_job(run: dict, reference: dict | None):
+        output_hash = digest(run.get("summary") or "")
+        reference_hash = reference.get("reference_hash") if reference else None
+        jobs = [j for j in auto_jobs if j.get("run_id") == run.get("run_id")
+                and j.get("output_hash") == output_hash and j.get("reference_hash") == reference_hash]
+        if not jobs:
+            return None
+        visible = []
+        for job in jobs:
+            if job.get("status") != "completed":
+                visible.append({**job, "retryable": job.get("status") == "failed"})
+                continue
+            linked = auto_by_id.get(job.get("evaluation_id")) if job.get("evaluation_id") else None
+            if linked and reference and not linked.get("cache_provenance", {}).get("replay_mode"):
+                visible.append(job)
+            else:
+                visible.append({**job, "status": "failed", "evaluation_id": None,
+                                "linked_evaluation_id": job.get("evaluation_id"), "error_type": "StaleAutoJobReport",
+                                "blocked_reason": "Saved Auto job is incompatible or missing its report. Retry Auto for this saved run.",
+                                "retryable": True})
+        return max(visible, key=lambda j: (j.get("created_at", ""), j.get("attempt", 0))) if visible else None
+
+    def latest_human(run: dict, reference: dict | None):
+        if reference is None or not annotator_id:
+            return None
+        output_hash = digest(run.get("summary") or "")
+        rows = [a for a in annotations
+                if a.get("run_id") == run.get("run_id") and a.get("annotator_id") == annotator_id
+                and a.get("reference_hash") == reference.get("reference_hash")
+                and a.get("output_hash") == output_hash]
+        return max(rows, key=lambda x: (x.get("revision", 1), x.get("created_at", ""))) if rows else None
+
     cases = []
-    for run in list_json("runs_v2"):
-        if run.get("method") not in ("B1", "B2", "B3"):
-            continue
-        try:
-            snapshot = load_snapshot(run["snapshot_id"])
-        except (KeyError, HTTPException):
-            snapshot = None
+    for run in runs:
+        snapshot = snapshot_for(run["snapshot_id"]) if run.get("snapshot_id") else None
         if snapshot is None:
             ref, blocked_reason = None, f"Saved snapshot {run.get('snapshot_id')} is unavailable."
         else:
-            ref, blocked_reason = _case_reference_state(run, snapshot)
-        auto = _latest_auto_report(run["run_id"], ref) if ref else None
-        auto_job = latest_auto_state(run["run_id"], digest(run.get("summary") or ""),
-                                     ref.get("reference_hash") if ref else None, ref)
-        human = _latest_case_human(run, ref, annotator_id) if annotator_id else None
+            ref, blocked_reason = reference_state(run, snapshot)
+        auto = latest_auto(run, ref) if ref else None
+        auto_job = latest_job(run, ref)
+        human = latest_human(run, ref)
         scenario_id = (snapshot or {}).get("identity", {}).get("scenario_id", run.get("scenario_id"))
         auto_newer = bool(auto_job and (not auto or auto_job.get("updated_at", auto_job.get("created_at", "")) >= auto.get("created_at", "")))
         cases.append({"case_id": scenario_id, "run_id": run["run_id"], "snapshot_id": run.get("snapshot_id"),
@@ -898,10 +981,9 @@ def _execute_summary_job(job_id: str) -> dict:
     try:
         result = generate(load_snapshot(request.snapshot_id), request.method, request.config)
         if result.get("status") == "completed":
-            # No FastAPI BackgroundTasks in this worker path; execute immediately.
-            auto_job = enqueue_auto(result["run_id"])
-            if auto_job.get("status") == "queued" and auto_job.get("job_id"):
-                execute_auto_job(auto_job["job_id"])
+            # Enqueue only: Auto runs on a daemon thread so summary job completion
+            # stays fast and tunnel polls are not held for the full Auto LLM pass.
+            enqueue_auto(result["run_id"])
         job.update(status="completed" if result.get("status") == "completed" else "failed",
                    run_id=result.get("run_id"), run_status=result.get("status"),
                    updated_at=datetime.now(timezone.utc).isoformat())
@@ -924,15 +1006,12 @@ def _ensure_auto_for_completed_run(run_id: str) -> None:
     if run.get("status") != "completed":
         return
     try:
-        auto_job = enqueue_auto(run_id)
+        # Never run Auto inline here: this helper is called from summary job GET/POST
+        # reuse paths and must return quickly under the Cloudflare tunnel budget.
+        enqueue_auto(run_id)
     except Exception:
-        return
-    if auto_job.get("status") == "queued" and auto_job.get("job_id"):
-        try:
-            execute_auto_job(auto_job["job_id"])
-        except Exception:
-            # Never fail summary generation flow because of Auto background follow-up.
-            pass
+        # Never fail summary generation flow because of Auto background follow-up.
+        pass
 
 
 @router.post("/summaries/generate-async")
@@ -1503,8 +1582,12 @@ def save_p04_annotation(request: P04Annotation):
     if request.annotation_status == "complete" and not request.claim_processing_complete:
         raise HTTPException(422, detail={"code": "COMPLETE_ANNOTATION_REQUIRES_COMPLETED_CLAIM_PROCESSING"})
     claim_ids = [c.get("claim_id") for c in request.claims]
-    if any(not isinstance(x, str) or not x for x in claim_ids) or len(claim_ids) != len(set(claim_ids)):
-        raise HTTPException(422, detail={"code": "INVALID_CLAIM_IDENTITIES"})
+    blank_ids = [index for index, value in enumerate(claim_ids) if not isinstance(value, str) or not value]
+    duplicate_ids = sorted({value for value in claim_ids if isinstance(value, str) and value and claim_ids.count(value) > 1})
+    if blank_ids or duplicate_ids:
+        raise HTTPException(422, detail={"code": "INVALID_CLAIM_IDENTITIES",
+                                         "blank_claim_indexes": blank_ids, "duplicate_claim_ids": duplicate_ids,
+                                         "message": "Each claim needs a non-empty unique claim_id."})
     source_summary = run.get("summary") or ""
     if any(not isinstance(c.get("text"), str) or not c["text"] or c["text"] not in source_summary for c in request.claims):
         raise HTTPException(422, detail={"code": "ANNOTATED_CLAIM_NOT_FOUND_IN_SOURCE_SUMMARY"})
@@ -1677,8 +1760,12 @@ def p04_workspace_submit(request: P04Annotation):
     assessed_text = request.source_summary or ""
     actual_by_text = {c.get("text"): c for c in generator_claims if isinstance(c, dict) and isinstance(c.get("text"), str)}
     ids = [c.get("claim_id") for c in request.claims + request.excluded_claims]
-    if any(not isinstance(x, str) or not x for x in ids) or len(ids) != len(set(ids)):
-        raise HTTPException(422, detail={"code": "INVALID_CLAIM_IDENTITIES"})
+    blank_ids = [index for index, value in enumerate(ids) if not isinstance(value, str) or not value]
+    duplicate_ids = sorted({value for value in ids if isinstance(value, str) and value and ids.count(value) > 1})
+    if blank_ids or duplicate_ids:
+        raise HTTPException(422, detail={"code": "INVALID_CLAIM_IDENTITIES",
+                                         "blank_claim_indexes": blank_ids, "duplicate_claim_ids": duplicate_ids,
+                                         "message": "Each factual/excluded claim needs a non-empty unique claim_id across the submission."})
     for claim in request.claims + request.excluded_claims:
         text, start, end = claim.get("text"), claim.get("start"), claim.get("end")
         if (not isinstance(text, str) or type(start) is not int or type(end) is not int or start < 0 or end <= start
@@ -2507,19 +2594,18 @@ def p04_auto_evaluate(payload: dict, background_tasks: BackgroundTasks):
     job = enqueue_auto(run_id, reference_version=payload.get("reference_version"),
                        mode=payload.get("mode", "strict"), run_task=None,
                        retry=payload.get("retry") is True)
-    if job.get("status") == "queued" and job.get("evaluation_id") is None:
-        job = execute_auto_job(job["job_id"])
     return {key: job.get(key) for key in ("job_id", "run_id", "snapshot_id", "output_hash", "reference_hash",
                                           "status", "blocked_reason", "evaluation_id", "provider_call_count")}
 
 
 @evaluator.post("/graded/workspace/auto/start")
-def p04_workspace_start_auto(payload: dict, background_tasks: BackgroundTasks):
+def p04_workspace_start_auto(payload: dict):
     run_id = payload.get("run_id")
     if not isinstance(run_id, str) or not run_id:
         raise HTTPException(422, detail={"code": "SAVED_RUN_ID_REQUIRED"})
+    # Daemon-thread schedule (run_task=None) keeps this POST under the tunnel budget.
     return enqueue_auto(run_id, reference_version=payload.get("reference_version"),
-                        mode=payload.get("mode", "strict"), run_task=background_tasks,
+                        mode=payload.get("mode", "strict"), run_task=None,
                         retry=payload.get("retry") is True)
 
 
@@ -2534,16 +2620,9 @@ def p04_auto_evaluate_batch(payload: dict):
     if not isinstance(run_ids, list) or not run_ids or any(not isinstance(x, str) or not x for x in run_ids):
         raise HTTPException(422, detail={"code": "AUTO_BATCH_INVALID", "message": "batch run_ids must be a non-empty list of saved run IDs"})
     results = []
-    for index, run_id in enumerate(run_ids):
+    for run_id in run_ids:
         job = enqueue_auto(run_id, reference_version=payload.get("reference_version"), mode=payload.get("mode", "strict"))
-        if job.get("status") == "queued":
-            job = execute_auto_job(job["job_id"])
         results.append({key: job.get(key) for key in ("job_id", "run_id", "status", "blocked_reason", "evaluation_id")})
-        if job.get("status") in ("partial", "failed"):
-            results.extend({"run_id": pending, "status": "not_dispatched",
-                            "blocked_reason": f"Stopped after run {run_id} ended {job.get('status')}."}
-                           for pending in run_ids[index + 1:])
-            break
     return {"batch_version": "auto-evaluation-batch-v1", "results": results}
 
 
