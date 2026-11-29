@@ -1,4 +1,8 @@
 # Linux x86_64 CUDA 13 wheel, same pinned runtime as the existing 14B adapter.
 Jinja2==3.1.6
 huggingface-hub==0.36.0
+# Pip CUDA 13 libs for hosts without a system CUDA toolkit (libcudart/cublas).
+nvidia-cuda-runtime==13.5.37
+nvidia-cublas==13.5.1.27
+nvidia-cuda-nvrtc==13.5.37
 llama-cpp-python @ https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu130/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl#sha256=4e81d9f379ad4f9882df710b0854e3c417ca41a13b8e2b17eecd74c4744cd15e

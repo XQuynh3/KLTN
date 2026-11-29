@@ -1,0 +1,18 @@
+{
+  "version": "casebook16-pre-generation-policy-v1",
+  "content": "Claim truth, required-answer coverage, QL coverage and citations are separate decisions.",
+  "numeric": "GBP, GBP/calendar day and percentages: compare at two decimal places; counts: exact integers. No additional numeric tolerance.",
+  "numeric_grades": {
+    "3": "Correct answer in the required context, with no verified same-EF contradiction.",
+    "2": "The correct answer occurs together with a verified contradiction about this same EF in strict mode.",
+    "1": "UNUSED: nearby numbers do not partly satisfy one numerical answer unit.",
+    "0": "Answer omitted or incorrect, with no usable correct answer."
+  },
+  "unresolved": "Unclear context or an unfinished check stays incomplete; it is not U, grade 0 or an invented judgment.",
+  "weights": "Primary numeric answers: 3; explicitly requested directions: 2; ranking membership: 3 and each corresponding value: 2. D02 retains its supplied weights 3/3/2.",
+  "membership": "Membership and value are separate EFs; no extra EF for rank position. Incorrect added ranks still receive claim-level factual/numeric review.",
+  "ql": "Use only the question-specific applicability in the supplied v3 register. Correct terminology may satisfy a QL; missing-ID rates describe sale lines, not buyers.",
+  "split": "D01-D10 are DEV. H01-H06 remain unregistered HELD-OUT candidates; no generation, Auto or Workspace relabeling as DEV.",
+  "citation": "All factual claims require attached supporting IDs. Exact binding and ID validity do not establish evidence support or complete claim extraction.",
+  "hrr": "Human ratings must be independently recorded before reference annotation and before Auto exposure; no scores are fabricated."
+}

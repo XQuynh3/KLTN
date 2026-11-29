@@ -1,0 +1,346 @@
+{
+  "package_type": "casebook16-full-reference-handoff-v2",
+  "version": "casebook16-reference-handoff-v2",
+  "prepared_at": "2026-11-29T00:43:23.613970+00:00",
+  "dev_cases": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10"
+  ],
+  "heldout_candidates": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "source_casebook_version": "retail-ii-casebook16-v1",
+  "files": [
+    {
+      "path": "datasets/dataset_d13bef9e256b4656.csv",
+      "sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01"
+    },
+    {
+      "path": "dataset_meta/dataset_d13bef9e256b4656.json",
+      "sha256": "4153713f00361c68ac027a18fc366746d36d2f87f55815191d78122ee1584b62"
+    },
+    {
+      "path": "snapshots_v2/snap_a9ff2874589dbb99.json",
+      "sha256": "09eb1dc42ab48bf3ecde0efeb887d2c01bdf836be7dd4ff75a9333a595c90183"
+    },
+    {
+      "path": "graded_references_v2/gradedref_99dc070fbea65ed8.json",
+      "sha256": "d33bb1940cb8449c16e507e9ec238ce056bc31f5b5e4cf10c0b608b950c14756"
+    },
+    {
+      "path": "snapshots_v2/snap_7685baf09b92951e.json",
+      "sha256": "b7ce41ec82e81e1204faf9565fb25e9e9606d16f2fcf4f7b59fe8cb934448544"
+    },
+    {
+      "path": "graded_references_v2/gradedref_11a6e57393d68f47.json",
+      "sha256": "8a4a25983e506ffde597d182b8d24ddf7157c66227a3140950491eb302bf3105"
+    },
+    {
+      "path": "snapshots_v2/snap_48f957cba2bdb848.json",
+      "sha256": "4898032d95379fddc63fb43c0d0e035561429e2ecc9e9d713595e7256ce88757"
+    },
+    {
+      "path": "graded_references_v2/gradedref_0b9ef5181b39c061.json",
+      "sha256": "e5acb6c39fdb5b82252988f9f9c5eea7e0196e35f63c0c6ba6d5c1f720867b91"
+    },
+    {
+      "path": "snapshots_v2/snap_10167a9f4591e767.json",
+      "sha256": "1af0214047b4b20e37ef9f0afec2c367f6c769ec83ebfe0c0bee71478e40eb2c"
+    },
+    {
+      "path": "graded_references_v2/gradedref_8d56634bca6e11a8.json",
+      "sha256": "bce66ef72285d4380bde74f1cf2c20887da4a231cfeecffafe79391e7c14d860"
+    },
+    {
+      "path": "snapshots_v2/snap_69f04ac15f24ef00.json",
+      "sha256": "67246ca583d4c74766b2c1fbf295d2a4d9d1283ed467ca606b87a620046f3aa1"
+    },
+    {
+      "path": "graded_references_v2/gradedref_6374e25014e61e97.json",
+      "sha256": "9064a40b59be76939cb1d8cfce34a969643f777cbcc9a0b9e2eb2c38e231e469"
+    },
+    {
+      "path": "snapshots_v2/snap_d66faae807d8879a.json",
+      "sha256": "99eebb36feb8ef7cd4897f3416a8dfca487c02d010a136c9f78b99c0c88d8b52"
+    },
+    {
+      "path": "graded_references_v2/gradedref_8a01d9367efa7c46.json",
+      "sha256": "6db4d06d30b985b86af2274f6250e416ec04d279b917aa49632c1c850e9353d4"
+    },
+    {
+      "path": "snapshots_v2/snap_11ee539d89301d67.json",
+      "sha256": "a94fb9b0c5aaee1a692186c8fe2a54fc22613fd5c7d86d7c815f27448a8a2ca3"
+    },
+    {
+      "path": "graded_references_v2/gradedref_90c08bbbac713df0.json",
+      "sha256": "56b9f68c51e0478550702b47bb00c6d9bd125749576bf1b6d6797f51f19ff19a"
+    },
+    {
+      "path": "snapshots_v2/snap_c7233bb6e652440b.json",
+      "sha256": "398b330f69ea345914beaf38cc660f3be192cf1241dd8df7f52d58d99ac75851"
+    },
+    {
+      "path": "graded_references_v2/gradedref_94379e7c86af5851.json",
+      "sha256": "6c18232354c2f52854b340475ab0959fb520b267f5da531b13168d7a89a604f6"
+    },
+    {
+      "path": "snapshots_v2/snap_b9b5c3cca534728d.json",
+      "sha256": "523c363c7216fb4f7d08ea28d169c185400c3d89a4865e1ba024dff63bffd5e2"
+    },
+    {
+      "path": "graded_references_v2/gradedref_e52ebb40af9730eb.json",
+      "sha256": "e4185acbd7588ef2649ab74bb60f519211dccc9703de95201378ae47d428a9f9"
+    },
+    {
+      "path": "snapshots_v2/snap_ac405054bd2e400a.json",
+      "sha256": "ace2901ca251d16ea46fc336c92cd5dcfa965e0a540811d7f12301dad466ab80"
+    },
+    {
+      "path": "graded_references_v2/gradedref_a0bcf0e7f1995b0f.json",
+      "sha256": "128771a300f922d70fb0b49ac8503f7fa6e761f55fadfda1dd116abc2e6f878f"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "D01",
+      "snapshot_id": "snap_a9ff2874589dbb99",
+      "reference_version": "retail-ii-casebook16-v1-D01-ref-v1-full-ui-v2",
+      "reference_hash": "ba8dfda4b708e448eec36932840419a3883f7f654a956557cfaa323446106572",
+      "EF": 6,
+      "QL": 0,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_a9ff2874589dbb99.json",
+      "reference_file": "payload/graded_references_v2/gradedref_99dc070fbea65ed8.json",
+      "registered": true
+    },
+    {
+      "case_id": "D02",
+      "snapshot_id": "snap_7685baf09b92951e",
+      "reference_version": "retail-ii-casebook16-v1-D02-ref-v1-full-ui-v2",
+      "reference_hash": "e2a1374f50495cd3ed68e6380a73b559171673ab769feb4d823a6aa2679f5df7",
+      "EF": 3,
+      "QL": 0,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_7685baf09b92951e.json",
+      "reference_file": "payload/graded_references_v2/gradedref_11a6e57393d68f47.json",
+      "registered": true
+    },
+    {
+      "case_id": "D03",
+      "snapshot_id": "snap_48f957cba2bdb848",
+      "reference_version": "retail-ii-casebook16-v1-D03-ref-v1-full-ui-v2",
+      "reference_hash": "6e6097058e0f16249d67676c8921633869e3b84d73377d625492dcea215948ff",
+      "EF": 1,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_48f957cba2bdb848.json",
+      "reference_file": "payload/graded_references_v2/gradedref_0b9ef5181b39c061.json",
+      "registered": true
+    },
+    {
+      "case_id": "D04",
+      "snapshot_id": "snap_10167a9f4591e767",
+      "reference_version": "retail-ii-casebook16-v1-D04-ref-v1-full-ui-v2",
+      "reference_hash": "c2769c5b9e11022f518becb17f113e22e66286e93cb4578e8362d10215a977af",
+      "EF": 3,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_10167a9f4591e767.json",
+      "reference_file": "payload/graded_references_v2/gradedref_8d56634bca6e11a8.json",
+      "registered": true
+    },
+    {
+      "case_id": "D05",
+      "snapshot_id": "snap_69f04ac15f24ef00",
+      "reference_version": "retail-ii-casebook16-v1-D05-ref-v1-full-ui-v2",
+      "reference_hash": "701f8ed778b925088c993b9c3ae881c12a89475ff1ef1aac872fe0e7816e89c0",
+      "EF": 3,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_69f04ac15f24ef00.json",
+      "reference_file": "payload/graded_references_v2/gradedref_6374e25014e61e97.json",
+      "registered": true
+    },
+    {
+      "case_id": "D06",
+      "snapshot_id": "snap_d66faae807d8879a",
+      "reference_version": "retail-ii-casebook16-v1-D06-ref-v1-full-ui-v2",
+      "reference_hash": "ad83c4388a92a685b934d88a049e94a5680854366cef298cffce87d78f935588",
+      "EF": 12,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_d66faae807d8879a.json",
+      "reference_file": "payload/graded_references_v2/gradedref_8a01d9367efa7c46.json",
+      "registered": true
+    },
+    {
+      "case_id": "D07",
+      "snapshot_id": "snap_11ee539d89301d67",
+      "reference_version": "retail-ii-casebook16-v1-D07-ref-v1-full-ui-v2",
+      "reference_hash": "efa92b5a4ee3d9ddd6a5f5fec2301cc1ad7b065f8bd389f56d2e3f20f776960a",
+      "EF": 3,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_11ee539d89301d67.json",
+      "reference_file": "payload/graded_references_v2/gradedref_90c08bbbac713df0.json",
+      "registered": true
+    },
+    {
+      "case_id": "D08",
+      "snapshot_id": "snap_c7233bb6e652440b",
+      "reference_version": "retail-ii-casebook16-v1-D08-ref-v1-full-ui-v2",
+      "reference_hash": "e53bed93c212852eff496413071312079b0137e390a80ee23f10b58257d7bf01",
+      "EF": 3,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_c7233bb6e652440b.json",
+      "reference_file": "payload/graded_references_v2/gradedref_94379e7c86af5851.json",
+      "registered": true
+    },
+    {
+      "case_id": "D09",
+      "snapshot_id": "snap_b9b5c3cca534728d",
+      "reference_version": "retail-ii-casebook16-v1-D09-ref-v1-full-ui-v2",
+      "reference_hash": "c25f13af58eb83399e4a217cf7f4cadd0319d92220f98324223b2f5fc595bd68",
+      "EF": 6,
+      "QL": 0,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": false,
+      "snapshot_file": "payload/snapshots_v2/snap_b9b5c3cca534728d.json",
+      "reference_file": "payload/graded_references_v2/gradedref_e52ebb40af9730eb.json",
+      "registered": true
+    },
+    {
+      "case_id": "D10",
+      "snapshot_id": "snap_ac405054bd2e400a",
+      "reference_version": "retail-ii-casebook16-v1-D10-ref-v1-full-ui-v2",
+      "reference_hash": "f80275fda4008e697a3dd51a9229a06494d744c6ba4c0295280f6f8be62e45d2",
+      "EF": 3,
+      "QL": 1,
+      "split": "DEV",
+      "reference_status": "FROZEN",
+      "condition_ids_repaired": true,
+      "snapshot_file": "payload/snapshots_v2/snap_ac405054bd2e400a.json",
+      "reference_file": "payload/graded_references_v2/gradedref_a0bcf0e7f1995b0f.json",
+      "registered": true
+    },
+    {
+      "case_id": "H01",
+      "snapshot_id": "snap_b224697057334b1b",
+      "reference_version": "retail-ii-casebook16-v1-H01-ref-v1-full-ui-v2",
+      "reference_hash": "c55ac9484d6f037655be3c47ba883fc615d90369c7098a597b154b32d9ef4068",
+      "EF": 6,
+      "QL": 0,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": false,
+      "snapshot_file": "heldout_pending/H01/snapshot.json",
+      "reference_file": "heldout_pending/H01/reference.json",
+      "registered": false
+    },
+    {
+      "case_id": "H02",
+      "snapshot_id": "snap_c6996447cdc1bf1d",
+      "reference_version": "retail-ii-casebook16-v1-H02-ref-v1-full-ui-v2",
+      "reference_hash": "bf2ed45612d10b3771819b728793ac126a826c98205dcc10ef9ab7201a391809",
+      "EF": 3,
+      "QL": 1,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": false,
+      "snapshot_file": "heldout_pending/H02/snapshot.json",
+      "reference_file": "heldout_pending/H02/reference.json",
+      "registered": false
+    },
+    {
+      "case_id": "H03",
+      "snapshot_id": "snap_e8ad86bd015ab61b",
+      "reference_version": "retail-ii-casebook16-v1-H03-ref-v1-full-ui-v2",
+      "reference_hash": "1ee0f97c828522fd2a3073c9c50b515c57a27878f71c2a16bb4f5d19029a8948",
+      "EF": 9,
+      "QL": 1,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": false,
+      "snapshot_file": "heldout_pending/H03/snapshot.json",
+      "reference_file": "heldout_pending/H03/reference.json",
+      "registered": false
+    },
+    {
+      "case_id": "H04",
+      "snapshot_id": "snap_b4dfd9285b4433de",
+      "reference_version": "retail-ii-casebook16-v1-H04-ref-v1-full-ui-v2",
+      "reference_hash": "70e64845c11c74676d50f8d8f5bbfcd50b75e2fac1f8cf8c318d4b823dc35ec4",
+      "EF": 2,
+      "QL": 1,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": true,
+      "snapshot_file": "heldout_pending/H04/snapshot.json",
+      "reference_file": "heldout_pending/H04/reference.json",
+      "registered": false
+    },
+    {
+      "case_id": "H05",
+      "snapshot_id": "snap_b28267ca45cbb544",
+      "reference_version": "retail-ii-casebook16-v1-H05-ref-v1-full-ui-v2",
+      "reference_hash": "a85d4eb84d119cea51bb0273f3e411201b2d6152e5a988b4d3d5ab1d98e26ffd",
+      "EF": 3,
+      "QL": 0,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": true,
+      "snapshot_file": "heldout_pending/H05/snapshot.json",
+      "reference_file": "heldout_pending/H05/reference.json",
+      "registered": false
+    },
+    {
+      "case_id": "H06",
+      "snapshot_id": "snap_1255b3dcd44c59fd",
+      "reference_version": "retail-ii-casebook16-v1-H06-ref-v1-full-ui-v2",
+      "reference_hash": "6d563cdd92ab06f4b34358f696fc58d1d62bb94e240f79f38e757d952720fe8b",
+      "EF": 6,
+      "QL": 1,
+      "split": "HELD-OUT",
+      "reference_status": "PENDING",
+      "condition_ids_repaired": false,
+      "snapshot_file": "heldout_pending/H06/snapshot.json",
+      "reference_file": "heldout_pending/H06/reference.json",
+      "registered": false
+    }
+  ],
+  "model_outputs": 0,
+  "human_annotations": 0,
+  "historical_results_modified": false,
+  "scope": "All 16 reference files included. Only ten frozen DEV references are registered; six H references stay PENDING and blocked."
+}

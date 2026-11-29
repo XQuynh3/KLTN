@@ -18,6 +18,25 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 sys.path.insert(0, str(BACKEND))
 
+
+def _ensure_cuda_library_path() -> None:
+    """Expose pip-installed NVIDIA CUDA 13 libs when the system toolkit is absent."""
+    site_packages = Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    nvidia_root = site_packages / "nvidia"
+    lib_dirs = []
+    if nvidia_root.is_dir():
+        for path in sorted(nvidia_root.glob("*/lib")):
+            if path.is_dir() and any(path.glob("lib*.so*")):
+                lib_dirs.append(str(path.resolve()))
+    if not lib_dirs:
+        return
+    current = [part for part in os.environ.get("LD_LIBRARY_PATH", "").split(":") if part]
+    merged = lib_dirs + [part for part in current if part not in lib_dirs]
+    os.environ["LD_LIBRARY_PATH"] = ":".join(merged)
+
+
+_ensure_cuda_library_path()
+
 from app.providers import local_gguf  # noqa: E402
 
 

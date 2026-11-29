@@ -1,0 +1,436 @@
+{
+  "status": "reference_handoff_checks_passed",
+  "web_prepare_results": [
+    {
+      "case_id": "D01",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_29ec7d17b038a498"
+          ],
+          "result_hashes": [
+            "2d035536aad6e863cdfe8c4d66f9d858da6ee043d628ea86bfeff6e1ac6478c6"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D02",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_2ad44db13f9017bc"
+          ],
+          "result_hashes": [
+            "70e657813d8cafd3c3d3c2f16200a7a777cda0cacbd8065153a96ee4f57c6c96"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D03",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_dada81a60385c538"
+          ],
+          "result_hashes": [
+            "ae9cdd64ba02f4492065ae82fca8b4cae8b3eca87eb94009a45dee74b75b8f74"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D04",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_a71dda8e1da4df92",
+            "view_9fc636723a45e5a6"
+          ],
+          "result_hashes": [
+            "45936517715abc560abea0f11e3d0c2f200d6e5bd00e6eadcffd08f58e1c92a4",
+            "f222aaa107583a8b2e6eafd61f369e4c7ab903ab3b74c199c32c0de038714ee0"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D05",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_d3c5e2a042c6e74b",
+            "view_906c6489fce856fd"
+          ],
+          "result_hashes": [
+            "c2420ee0ae192fd5b8d9b63a318440a53ad120d79b33f058453e8d2e8cb0a69e",
+            "b892b6ffcbfc2419142fdcf7521bd73fbb5b92413874e220475ac7a43786bfbc"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D06",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_dce92a73301c8fb5"
+          ],
+          "result_hashes": [
+            "b7a28bb7b27f5aeb5c8499770e35c6ca32d809445f9b83c57c14437562635815"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D07",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_f12f9396c1804b94",
+            "view_111f72f865bb0869"
+          ],
+          "result_hashes": [
+            "ab14398123de99408cbb048f44ed3248bd83ca83fa0ac3d41097ef76994e089d",
+            "7196254684355ce6407dd750caa36b2014193f268106296476a40260b1ba437c"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D08",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_a0fb00d47b48fb70"
+          ],
+          "result_hashes": [
+            "fb6b938b0dab93bb49125c611c15c0dc5c040a243176cbc7c1c33f751022e6ab"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D09",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_2a422023de6963ff",
+            "view_74d67f91e1b7b986"
+          ],
+          "result_hashes": [
+            "01fa7d713ef4de104c08dcfdbab2dfba0aa4f4d5ac50c2f93f7eeae48c86106d",
+            "2a5b62e94a348d7bf4a43996c64455324ae48825f5536920d03887debb76d41b"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "D10",
+      "status": "ready",
+      "differences": {},
+      "checks": {
+        "checks": {
+          "source_reference_hash": true,
+          "snapshot_identity_except_ids": true,
+          "reference_identity": true,
+          "question_and_scenario_contract": true,
+          "scope": true,
+          "kpi_preparation": true,
+          "preprocessing_version": true,
+          "preprocessing_metadata": true,
+          "dataset_validation_metadata": true,
+          "source_dataset_bytes_sha256": true,
+          "dataset_hashes_match_metadata": true,
+          "processed_source_hashes": true,
+          "recomputed_evidence_values": true,
+          "rubric_evidence_anchors": true,
+          "approved_frozen_dev_rubric_valid": true
+        },
+        "differences": {},
+        "evidence": {
+          "dataset_sha256": "113417c39582948d35c2470146d14ef923e77454a9a97d02f181eb806ceb8d01",
+          "view_refs": [
+            "view_98369118e77cb894",
+            "view_7e9d628ad7895e93",
+            "view_e291b776290063ce"
+          ],
+          "result_hashes": [
+            "34bd03bfa7f24405839130332ced4c3cbdd023c137eb0a71c6bfa5291d29f938",
+            "1bac32af0f79f37a6e6096cd21451dd13c3ee94c4ed89c3335a2673b8eb729b7",
+            "6231b5e728e30da7c1aef862f6294ba832428becc129f6914320e519084989c1"
+          ]
+        }
+      }
+    }
+  ],
+  "heldout_candidates": "All six remain PENDING and blocked; their files are included, not registered.",
+  "installer_checks": [
+    {
+      "check": "fresh install verifies real D01 before adding 22 records and three focused code files; old data/runs/labels/env unchanged",
+      "status": "passed"
+    },
+    {
+      "check": "repeat install is idempotent",
+      "status": "passed"
+    },
+    {
+      "check": "actual Page 2 prepare handler returns ready for D01-D10; all six H resolutions remain blocked",
+      "status": "passed"
+    },
+    {
+      "check": "unrecognized host code is rejected before any write",
+      "status": "passed"
+    },
+    {
+      "check": "conflicting existing frozen reference is rejected without overwriting it",
+      "status": "passed"
+    },
+    {
+      "check": "a different current question fails production equivalence before installing anything",
+      "status": "passed"
+    },
+    {
+      "check": "wrong DATA_DIR is rejected without writing a false destination store",
+      "status": "passed"
+    }
+  ],
+  "anchor_manifest_unit_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "regression_comparison": {
+    "baseline": {
+      "tests": 254,
+      "failed": 25,
+      "passed": 229
+    },
+    "patched": {
+      "tests": 254,
+      "failed": 25,
+      "passed": 229
+    },
+    "new_failing_tests": [],
+    "fixed_tests": [],
+    "existing_failed_tests": [
+      "tests.test_auto_pilot::test_cached_report_replay_is_offline_and_preserves_source_metadata",
+      "tests.test_auto_pilot::test_citation_states_distinguish_absent_unavailable_unresolved_and_verified",
+      "tests.test_auto_pilot::test_citation_support_is_not_id_existence_and_unique_bad_span_is_reanchored",
+      "tests.test_auto_pilot::test_direction_changes_percent_currency_rank_and_rounding",
+      "tests.test_auto_pilot::test_direction_claim_needs_no_unit_and_uses_explicit_collective_modifier",
+      "tests.test_auto_pilot::test_direction_extraction_disagreement_and_wrong_period_are_not_overwritten",
+      "tests.test_auto_pilot::test_explicit_country_in_quote_cannot_use_overall_total",
+      "tests.test_auto_pilot::test_february_endpoint_uses_comparison_value_not_current_value",
+      "tests.test_auto_pilot::test_missing_customer_literal_must_equal_structured_numeric_value",
+      "tests.test_auto_pilot::test_missing_customer_rate_explicit_population_uses_half_up_rounding",
+      "tests.test_auto_pilot::test_missing_customer_rate_keeps_multi_period_ambiguity_without_numeric_selection",
+      "tests.test_auto_pilot::test_negated_direction_is_unresolved_not_supported",
+      "tests.test_auto_pilot::test_percentage_point_recovery_is_anchored_to_the_source_literal",
+      "tests.test_auto_pilot::test_rank_only_without_currency_uses_ranking_reference",
+      "tests.test_auto_pilot::test_reference_tables_recompute_from_tiny_frozen_source",
+      "tests.test_auto_pilot::test_unicode_and_line_break_offsets_use_backend_codepoint_index",
+      "tests.test_auto_pilot::test_value_wrong_number_and_period_entity_are_not_repaired",
+      "tests.test_auto_pilot::test_wrong_day_count_in_compound_direction_remains_unresolved",
+      "tests.test_auto_pilot::test_zero_baseline_multiple_claims_omissions_and_gaps",
+      "tests.test_graded_evaluation::test_candidate_drafts_keep_agreed_fact_counts_weights_and_numeric_partial_credit_ids",
+      "tests.test_graded_evaluation::test_supplementary_qc_controlled_fixtures_are_separate_and_recompute_denominators",
+      "tests.test_v2::test_all_methods_accept_valid_provider_output_after_preparation[B1]",
+      "tests.test_v2::test_all_methods_accept_valid_provider_output_after_preparation[B2]",
+      "tests.test_v2::test_all_methods_accept_valid_provider_output_after_preparation[B3]",
+      "tests.test_v2::test_catalogue_exists_before_any_snapshot"
+    ]
+  },
+  "model_calls": 0,
+  "api_calls": 0,
+  "limits": "Actual remote host and model inference were not tested. The legacy regression suite has pre-existing failures; see KNOWN_TEST_LIMITATIONS.md."
+}
