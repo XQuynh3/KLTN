@@ -31,6 +31,7 @@ from .schemas import (AnalyticsRequest, AnalyticsResponse, Annotation, Benchmark
 
 router = APIRouter(prefix="/api", tags=["Backend v2"])
 _SUMMARY_JOB_LOCK = Lock()
+_SUMMARY_STALE_SECONDS = 20 * 60
 
 
 def evaluator_access(x_evaluator_key: str | None = Header(default=None)):
@@ -855,6 +856,33 @@ def _summary_job_error(exc: Exception, run_id: str | None = None) -> dict:
     return payload
 
 
+def _summary_job_is_stale(job: dict, *, now: datetime | None = None) -> bool:
+    if job.get("status") != "running":
+        return False
+    stamp = job.get("updated_at") or job.get("started_at") or job.get("created_at")
+    if not isinstance(stamp, str):
+        return False
+    try:
+        last = datetime.fromisoformat(stamp)
+    except ValueError:
+        return False
+    current = now or datetime.now(timezone.utc)
+    return (current - last).total_seconds() > _SUMMARY_STALE_SECONDS
+
+
+def _fail_stale_summary_job(job_id: str) -> dict:
+    """Mark orphaned running jobs as failed after the stale timeout."""
+    with _SUMMARY_JOB_LOCK:
+        job = get_json("summary_generation_jobs_v2", job_id)
+        if not _summary_job_is_stale(job):
+            return job
+        job.update(status="failed", updated_at=datetime.now(timezone.utc).isoformat(),
+                   error={"code": "SUMMARY_JOB_STALE_TIMEOUT",
+                          "message": "Job stayed in running state for over 20 minutes and was marked failed."})
+        put_json("summary_generation_jobs_v2", job_id, job)
+    return job
+
+
 def _execute_summary_job(job_id: str) -> dict:
     with _SUMMARY_JOB_LOCK:
         job = get_json("summary_generation_jobs_v2", job_id)
@@ -915,6 +943,8 @@ def summary_async(request: SummaryRequest, background_tasks: BackgroundTasks):
         existing = next((item for item in list_json("summary_generation_jobs_v2")
                          if item.get("job_key") == job_key and item.get("status") in ("queued", "running", "completed")), None)
         if existing:
+            if existing.get("status") == "running" and _summary_job_is_stale(existing):
+                return _fail_stale_summary_job(existing["job_id"])
             if existing.get("status") == "completed" and isinstance(existing.get("run_id"), str):
                 _ensure_auto_for_completed_run(existing["run_id"])
             return existing
@@ -938,7 +968,12 @@ def summary_async(request: SummaryRequest, background_tasks: BackgroundTasks):
 
 @router.get("/summaries/jobs/{job_id}")
 def summary_job(job_id: str):
-    return get_json("summary_generation_jobs_v2", job_id)
+    job = get_json("summary_generation_jobs_v2", job_id)
+    if _summary_job_is_stale(job):
+        job = _fail_stale_summary_job(job_id)
+    if job.get("status") == "completed" and isinstance(job.get("run_id"), str):
+        _ensure_auto_for_completed_run(job["run_id"])
+    return job
 
 
 @router.get("/summaries/runs/{run_id}", response_model=RunResponse, response_model_exclude_unset=True)
