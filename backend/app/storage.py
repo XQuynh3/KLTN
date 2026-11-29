@@ -91,7 +91,9 @@ def list_json_with_ids(category: str) -> list[tuple[str, dict]]:
 def save_dataset(ident: str, frame: pd.DataFrame):
     path = _path("datasets", ident, ".csv")
     path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path, index=False, date_format="%Y-%m-%d %H:%M:%S")
+    # Frozen reference input uses CRLF. Do not let the host OS change the
+    # processed-source hash when exactly the same raw CSV is uploaded again.
+    frame.to_csv(path, index=False, date_format="%Y-%m-%d %H:%M:%S", lineterminator="\r\n")
 
 
 def get_dataset(ident: str) -> pd.DataFrame:

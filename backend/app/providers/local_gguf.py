@@ -21,12 +21,17 @@ from fastapi import HTTPException
 from .base import ProviderResult, build_request_audit, common_generation_config, complete_request_audit
 from .provider_a import SUMMARY_RESPONSE_SCHEMA, _parse_summary
 
-NAME = "ministral-3-14b-instruct-2512-gguf-q4_k_m"
-MODEL_ID = "mistralai/Ministral-3-14B-Instruct-2512-GGUF"
-MODEL_REVISION = "74fac473c43357d7fb2671713608183cc72496d0"
-MODEL_FILENAME = "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf"
-MODEL_SHA256 = "824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613"
+NAME = "ministral-3-3b-instruct-2512-gguf-q4_k_m"
+MODEL_ID = "mistralai/Ministral-3-3B-Instruct-2512-GGUF"
+MODEL_REVISION = "fc774f009f0c62a186f48e870fd6295b36f63779"
+MODEL_FILENAME = "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"
+MODEL_SHA256 = "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8"
+MODEL_SIZE_BYTES = 2147023008
 RUNTIME_VERSION = "0.3.36"
+LOCAL_PROFILE_VERSION = "casebook16-ministral3b-q4km-v1"
+# Smaller prompt batches reduce scratch memory on the 4 GiB target GPU.
+# Context/output budgets and the analytical prompts remain unchanged.
+RUNTIME_OPTIONS = {"n_batch": 128, "n_ubatch": 64, "n_gpu_layers": -1}
 _runtime_lock = threading.RLock()
 _runtime: dict[str, Any] | None = None
 _runtime_signature: tuple | None = None
@@ -62,11 +67,13 @@ def _runtime_config() -> tuple[Path, int, int]:
     expected_hash = os.getenv("LOCAL_GGUF_SHA256", "")
     if (model_path.name != MODEL_FILENAME or expected_revision != MODEL_REVISION or
             expected_hash.lower() != MODEL_SHA256):
-        raise RuntimeError("Local GGUF identity/revision/hash does not match the pinned Ministral 3 artifact.")
+        raise RuntimeError("Local GGUF identity/revision/hash does not match the pinned Ministral 3 3B artifact.")
     context = int(os.getenv("LOCAL_GGUF_CONTEXT", "8192"))
     seed = int(os.getenv("LOCAL_GGUF_SEED", "0"))
     if context != 8192:
-        raise RuntimeError("LOCAL_GGUF_CONTEXT must remain 8192 for the verified Colab configuration.")
+        raise RuntimeError("LOCAL_GGUF_CONTEXT must remain 8192 for the casebook16 3B profile.")
+    if seed != 0:
+        raise RuntimeError("LOCAL_GGUF_SEED must remain 0 for the casebook16 3B profile.")
     return model_path, context, seed
 
 
@@ -81,7 +88,8 @@ def _write_runtime_log(lines: list[str], path_text: str) -> None:
 def _load_runtime() -> dict[str, Any]:
     global _runtime, _runtime_signature
     path, context, seed = _runtime_config()
-    signature = (str(path), context, seed, MODEL_SHA256)
+    signature = (str(path), context, seed, MODEL_SHA256, RUNTIME_VERSION,
+                 LOCAL_PROFILE_VERSION, tuple(sorted(RUNTIME_OPTIONS.items())))
     with _runtime_lock:
         if _runtime is not None:
             if signature != _runtime_signature:
@@ -93,7 +101,7 @@ def _load_runtime() -> dict[str, Any]:
         try:
             runtime_version = importlib.metadata.version("llama-cpp-python")
         except importlib.metadata.PackageNotFoundError:
-            raise RuntimeError("llama-cpp-python is not installed in this Colab runtime.") from None
+            raise RuntimeError("llama-cpp-python is not installed in this backend environment.") from None
         if runtime_version != RUNTIME_VERSION:
             raise RuntimeError(f"Expected llama-cpp-python {RUNTIME_VERSION}, found {runtime_version}.")
         import llama_cpp
@@ -110,8 +118,8 @@ def _load_runtime() -> dict[str, Any]:
         before = _gpu_memory_mib()
         started = time.perf_counter()
         try:
-            model = llama_cpp.Llama(model_path=str(path), n_ctx=context, n_batch=512,
-                                    n_ubatch=256, n_gpu_layers=-1, seed=seed, verbose=True)
+            model = llama_cpp.Llama(model_path=str(path), n_ctx=context,
+                                    **RUNTIME_OPTIONS, seed=seed, verbose=True)
         except Exception:
             _write_runtime_log(log_lines, load_log_path)
             backend.llama_log_set(backend.llama_log_callback(), None)
@@ -239,12 +247,14 @@ class LocalGGUFProvider:
                   "model_sha256": MODEL_SHA256, "runtime": "llama-cpp-python",
                   "runtime_version": runtime["runtime_version"], "runtime_system_info": runtime["runtime_system_info"],
                   "context_size": context, "input_tokens": input_tokens, "seed": runtime["seed"],
-                  "gpu_layers": -1, "task": task, "max_output_tokens": max_output_tokens,
+                  "gpu_layers": RUNTIME_OPTIONS["n_gpu_layers"],
+                  "runtime_options": dict(RUNTIME_OPTIONS), "local_profile_version": LOCAL_PROFILE_VERSION,
+                  "task": task, "max_output_tokens": max_output_tokens,
                   "temperature": temperature, "load_seconds": runtime["load_seconds"],
                   "gpu_memory_before_mib": runtime["gpu_memory_before_mib"],
                   "gpu_memory_after_mib": runtime["gpu_memory_after_mib"],
                   "gpu_layers_log": runtime["gpu_layers_log"],
-                  "local_adapter_patch_version": "colab-local-adapter-v2",
+                  "local_adapter_patch_version": "casebook16-local-adapter-v3-3b",
                   "chat_template_sha256": runtime.get("chat_template_sha256")}
         parsed_for_audit = None
         summary = raw

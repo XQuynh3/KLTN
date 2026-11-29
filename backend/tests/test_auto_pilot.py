@@ -128,7 +128,8 @@ def fixture():
     total = table("v_total", "none", [{"group": "all", "period": scope["analysis_period"], "KPI01": 30}])
     change = table("v_change", "comparison", [{"kpi_id": "KPI01", "current_value": 30, "comparison_value": 5,
         "absolute_change": 25, "percentage_change": 500.0, "direction": "increase", "percentage_defined": True}],)
-    snap = {"frozen_scope": scope, "analytical_primitives": {"preparation": {"group_by": "country", "kpi_ids": ["KPI01"]}}}
+    snap = {"frozen_scope": scope, "generation_scenario": {"question": "Summarize sales performance."},
+            "analytical_primitives": {"preparation": {"group_by": "country", "kpi_ids": ["KPI01"]}}}
     run = {"generation_input": {"tables": [{"view_ref": "v_current"}, {"view_ref": "v_total"}, {"view_ref": "v_change"}]},
            "claims": [{"supporting_refs": ["v_current"]}]}
     return scope, [current, total, change], snap, run
@@ -627,7 +628,8 @@ def test_reference_tables_recompute_from_tiny_frozen_source(monkeypatch):
     scope = {"analysis_period": {"start": "2021-02-01", "end": "2021-02-28"},
              "comparison_enabled": True, "comparison_period": {"start": "2021-01-01", "end": "2021-01-31"},
              "filters": {"country": None, "product": None}, "permitted_groupings": ["country"]}
-    snapshot = {"frozen_scope": scope, "identity": {"dataset_hash": "fixture-sha", "dataset_id": "dataset_1234567890abcdef"},
+    snapshot = {"frozen_scope": scope, "generation_scenario": {"question": "Summarize sales performance."},
+                "identity": {"dataset_hash": "fixture-sha", "dataset_id": "dataset_1234567890abcdef"},
                 "analytical_primitives": {"preparation": {"kpi_ids": ["KPI01"], "group_by": "country"}}}
     df = pd.DataFrame([
         {"invoice_no": "1", "stock_code": "A", "description": "A", "quantity": 1, "invoice_date": pd.Timestamp("2021-01-10"), "unit_price": 5.0, "customer_id": "1", "country": "UK"},
@@ -638,7 +640,8 @@ def test_reference_tables_recompute_from_tiny_frozen_source(monkeypatch):
     tables = auto_pilot._references({}, snapshot)
     ranked = {r["group"]: (r["KPI01"], r["ranks"]["KPI01"]) for r in tables[0]["rows"]}
     assert ranked == {"France": (20.0, 1), "UK": (10.0, 2)}
-    assert tables[1]["rows"][0] == {"comparison_id": "CMP01", "kpi_id": "KPI01", "current_value": 30.0,
+    comparison = next(table for table in tables if table["group_by"] == "comparison")
+    assert comparison["rows"][0] == {"comparison_id": "CMP01", "kpi_id": "KPI01", "current_value": 30.0,
         "comparison_value": 5.0, "absolute_change": 25.0, "percentage_change": 500.0,
         "direction": "increase", "percentage_defined": True}
 

@@ -338,7 +338,7 @@ def test_all_methods_accept_valid_provider_output_after_preparation(client, monk
     assert run["method"] == method and run["status"] == "completed"
     assert run["claims"][0]["supporting_refs"]
     assert run["answer_contract"]["version"] == "p04-shared-answer-contract-v2-verbatim-claim-proposals"
-    assert run["prompt_version"] == "question-summary-v2.4-verbatim-claim-proposals"
+    assert run["prompt_version"] == "question-summary-v2.5-casebook16-calendar-day-rates"
     assert run["final_request_trace"]["prompt_version"] == run["prompt_version"]
     assert "exact, verbatim substring" in run["prompt"] and "Do not rewrite" in run["prompt"]
     assert run["prompt"] == generation.build_writer_prompt(run["generation_input"])
@@ -663,8 +663,12 @@ def test_catalogue_exists_before_any_snapshot(client):
     body = client.get("/api/scenarios").json()
     from app.v2.analytics import digest
     assert digest(body["scenarios"]) == body["catalogue_hash"]
-    assert [s["scenario_id"] for s in body["scenarios"]] == ["S01", "S02", "S03", "S04", "S05"]
-    s05 = body["scenarios"][-1]
+    assert [s["scenario_id"] for s in body["scenarios"]] == (
+        [f"S{i:02}" for i in range(1, 6)] + [f"D{i:02}" for i in range(1, 11)] + [f"H{i:02}" for i in range(1, 7)])
+    cases = {s["scenario_id"]: s for s in body["scenarios"]}
+    assert all(cases[f"D{i:02}"]["preparable"] for i in range(1, 11))
+    assert all(not cases[f"H{i:02}"]["preparable"] for i in range(1, 7))
+    s05 = cases["S05"]
     assert s05["scenario_id"] == "S05" and s05["preparable"] and s05["scope_locked"]
     assert s05["scope"]["analysis_period"] == {"start": "2011-01-01", "end": "2011-01-30"}
     assert s05["scope"]["comparison_period"] == {"start": "2010-12-02", "end": "2010-12-31"}

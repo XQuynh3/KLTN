@@ -24,6 +24,7 @@ _DATASET_HASH_CACHE: dict[str, str] = {}
 
 from app.v2.analytics import digest  # noqa: E402
 from app.v2.graded_evaluation import _validate_reference  # noqa: E402
+from app.providers import local_gguf  # noqa: E402
 
 
 def sha256(path: Path) -> str:
@@ -161,10 +162,11 @@ def main() -> None:
                   for p in sorted((OUT / "backend" / "app").rglob("*.py"))}
     manifest = {"bundle_type": "retail-local-colab-input", "bundle_version": 1,
                 "created_from": "current_workspace_prepared_snapshots",
-                "model": {"provider": "local_gguf", "model_id": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
-                          "revision": "74fac473c43357d7fb2671713608183cc72496d0",
-                          "filename": "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
-                          "sha256": "824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613"},
+                "model": {"provider": "local_gguf", "model_id": local_gguf.MODEL_ID,
+                          "revision": local_gguf.MODEL_REVISION,
+                          "filename": local_gguf.MODEL_FILENAME,
+                          "sha256": local_gguf.MODEL_SHA256,
+                          "local_profile_version": local_gguf.LOCAL_PROFILE_VERSION},
                 "cases": cases, "unavailable_snapshots": unavailable,
                 "invalid_frozen_references": invalid_references,
                 "backend_python_files_sha256": app_hashes,

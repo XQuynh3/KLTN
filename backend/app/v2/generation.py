@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from ..providers.registry import get_provider
+from ..providers.local_gguf import MODEL_ID as LOCAL_GGUF_MODEL_ID, LOCAL_PROFILE_VERSION
 from ..providers.base import common_generation_config
 from ..storage import new_id, put_json
 from .analytics import digest, frozen_source, comparison_view, quality_signals, prepared_views, requests_daily_rates, enforce_casebook_local_provider
@@ -65,10 +66,11 @@ def method_manifest():
     provider = get_provider()
     model = {"mock": "mock-deterministic-v2", "provider_b": os.getenv("PROVIDER_B_MODEL", "openai/gpt-oss-20b"),
              "openai": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), "provider_a": os.getenv("MISTRAL_MODEL", "ministral-14b-2512"),
-             "local_gguf": "mistralai/Ministral-3-14B-Instruct-2512-GGUF"}[provider.name]
+             "local_gguf": LOCAL_GGUF_MODEL_ID}[provider.name]
     return {"provider": provider.name, "requested_model": model, "generation_config": common_generation_config(),
             "prompt_version": PROMPT_VERSION, "answer_contract_version": ANSWER_CONTRACT_VERSION,
             "fact_rules_version": FACT_VERSION,
+            "local_profile_version": LOCAL_PROFILE_VERSION if provider.name == "local_gguf" else None,
             "planner_prompt_version": PLANNER_PROMPT_VERSION,
             "planner_rules_version": PLANNER_RULES_VERSION,
             "view_rules_version": "views-v2.0", "tool_rules_version": TOOL_RULES_VERSION,

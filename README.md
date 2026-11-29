@@ -21,4 +21,10 @@ Research datasets, prepared input bundles, annotations, reference drafts, submis
 
 ## GPU status
 
-GPU execution depends on the host, CUDA/runtime, model files, and configuration. GPU inference has not been verified as part of this repository handoff; treat the GPU runner path as experimental until validated on the target machine. CPU tests were run separately and are not repeated for this export.
+GPU execution depends on the host, CUDA/runtime, model files, and configuration.
+Real 3B inference must still be validated on the target GPU. Run the repeatable
+offline checks with the backend virtualenv's Python: `python colab/check_local_3b.py`.
+
+The new casebook16 local cohort uses the pinned Ministral 3 3B Instruct 2512
+Q4_K_M artifact for B1/B2/B3 and Auto. Follow [the 3B setup](docs/LOCAL_3B.md).
+Historical 14B smoke scripts/results remain separate.

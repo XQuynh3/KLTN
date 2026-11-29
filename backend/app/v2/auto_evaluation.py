@@ -132,12 +132,15 @@ def _reference(snapshot: dict, identity: dict, version: str | None, execution_co
 
 
 def _evaluator_config() -> dict:
+    from ..providers.local_gguf import MODEL_ID as LOCAL_GGUF_MODEL_ID
     config = auto_pilot.evaluator_config()
     provider_name = (os.getenv("AUTO_EVALUATOR_PROVIDER") or os.getenv("GENERATION_PROVIDER") or "mock").strip()
     model_env = {"provider_a": "MISTRAL_MODEL", "provider_b": "PROVIDER_B_MODEL", "openai": "OPENAI_MODEL"}.get(provider_name)
     configured_model = os.getenv("AUTO_EVALUATOR_MODEL") or (os.getenv(model_env) if model_env else None)
     defaults = {"provider_a": "ministral-14b-2512", "provider_b": "openai/gpt-oss-20b", "openai": "gpt-4.1-mini",
-                "local_gguf": "mistralai/Ministral-3-14B-Instruct-2512-GGUF"}
+                "local_gguf": LOCAL_GGUF_MODEL_ID}
+    if provider_name == "local_gguf" and configured_model and configured_model != LOCAL_GGUF_MODEL_ID:
+        raise ValueError("AUTO_EVALUATOR_MODEL conflicts with the pinned local 3B model; use the local 3B launcher or update the setting.")
     return {**config, "version": "p04-auto-judgment-config-v1", "provider": provider_name,
             "model": configured_model or defaults.get(provider_name)}
 

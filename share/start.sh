@@ -2,6 +2,16 @@
 # Simplest online share: BE + FE (API proxied) + 1 Cloudflare quick tunnel.
 set -euo pipefail
 
+PROFILE="web"
+if [[ "${1:-}" == "--local-3b" ]]; then
+  PROFILE="local-3b"
+  shift
+fi
+if [[ $# -ne 0 ]]; then
+  echo 'Usage: bash share/start.sh [--local-3b]' >&2
+  exit 1
+fi
+
 SHARE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SHARE/.." && pwd)"
 PIDDIR="$SHARE/.pids"
@@ -60,18 +70,31 @@ fi
 
 need curl
 need python3
-[[ -x "$ROOT/backend/venv/bin/python" ]] || { echo "Missing backend/venv — create venv + pip install first"; exit 1; }
+if [[ -x "$ROOT/backend/venv/bin/python" ]]; then
+  BE_PYTHON="$ROOT/backend/venv/bin/python"
+elif [[ -x "$ROOT/backend/.venv/bin/python" ]]; then
+  BE_PYTHON="$ROOT/backend/.venv/bin/python"
+else
+  echo 'Missing backend/venv or backend/.venv — create venv + pip install first'
+  exit 1
+fi
 [[ -d "$ROOT/frontend/node_modules" ]] || { echo "Missing frontend/node_modules — run npm ci in frontend/"; exit 1; }
 [[ -f "$ROOT/backend/.env" ]] || cp "$ROOT/backend/.env.example" "$ROOT/backend/.env"
+
+if [[ "$PROFILE" == "local-3b" ]]; then
+  echo 'Checking pinned 3B runtime/model (no inference) ...'
+  "$BE_PYTHON" "$ROOT/colab/run_local_3b.py" --check
+fi
 
 CF="$(ensure_cloudflared)"
 
 echo "Starting backend :$BE_PORT ..."
 (
   cd "$ROOT/backend"
-  # shellcheck disable=SC1091
-  source venv/bin/activate
-  exec python -m uvicorn app.main:app --host 127.0.0.1 --port "$BE_PORT"
+  if [[ "$PROFILE" == "local-3b" ]]; then
+    exec "$BE_PYTHON" "$ROOT/colab/run_local_3b.py" --port "$BE_PORT"
+  fi
+  exec "$BE_PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$BE_PORT"
 ) >"$LOGDIR/backend.log" 2>&1 &
 echo $! >"$PIDDIR/backend.pid"
 
