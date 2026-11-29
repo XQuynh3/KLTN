@@ -92,6 +92,13 @@ fi
 [[ -f "$ROOT/backend/.env" ]] || cp "$ROOT/backend/.env.example" "$ROOT/backend/.env"
 
 if [[ "$PROFILE" == "local-3b" ]]; then
+  # Prefer pip NVIDIA CUDA 13 libs when no system toolkit is installed.
+  for cuda_lib in "$ROOT"/backend/venv/lib/python*/site-packages/nvidia/*/lib \
+                  "$ROOT"/backend/.venv/lib/python*/site-packages/nvidia/*/lib; do
+    if [[ -d "$cuda_lib" ]]; then
+      export LD_LIBRARY_PATH="$cuda_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    fi
+  done
   echo 'Checking pinned 3B runtime/model (no inference) ...'
   "$BE_PYTHON" "$ROOT/colab/run_local_3b.py" --check
 fi

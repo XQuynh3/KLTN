@@ -16,6 +16,23 @@ export type UploadDatasetResponse = {
   validation: DatasetValidation
 }
 
+export type StoredDataset = {
+  dataset_id: string
+  file_name: string
+  status: string
+  validation: DatasetValidation
+  preprocessing?: {
+    processed_row_count?: number
+    canonical_columns?: string[]
+    transformations?: string[]
+  }
+  metadata?: {
+    dataset_start?: string | null
+    dataset_end?: string | null
+  }
+  byte_size: number
+}
+
 export type Period = {
   start: string
   end: string
@@ -147,6 +164,21 @@ export async function uploadDataset(
   )
 
   return handleResponse<UploadDatasetResponse>(response)
+}
+
+export async function listStoredDatasets(): Promise<StoredDataset[]> {
+  const response = await fetch(`${API_BASE_URL}/api/datasets`)
+  const body = await handleResponse<{ datasets: StoredDataset[] }>(response)
+  return body.datasets
+}
+
+export async function getStoredDataset(
+  datasetId: string,
+): Promise<StoredDataset> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/datasets/${encodeURIComponent(datasetId)}`,
+  )
+  return handleResponse<StoredDataset>(response)
 }
 
 export async function runAnalytics(

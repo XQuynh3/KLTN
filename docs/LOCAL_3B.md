@@ -70,7 +70,7 @@ FE/tunnel thủ công tiếp tục dùng cổng BE cũ. Không cần file cập 
 | Context / seed | 8192 / 0 |
 | Prompt batches | `n_batch=128`, `n_ubatch=64` |
 | Temperature | 0 cho writer, planner và Auto |
-| Output caps | Writer 700; planner 512; mỗi bước Auto 2400 |
+| Output caps | Writer 1600; planner 512; mỗi bước Auto 2400 |
 | Prompt/KPI/scorer | Giữ nguyên phiên bản hiện có |
 
 Đây là cấu hình cần chạy thử trên RTX 3050 Ti 4 GB; file weights vừa bộ nhớ

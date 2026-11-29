@@ -20,7 +20,11 @@ sys.path.insert(0, str(BACKEND))
 
 
 def _ensure_cuda_library_path() -> None:
-    """Expose pip-installed NVIDIA CUDA 13 libs when the system toolkit is absent."""
+    """Expose pip-installed NVIDIA CUDA 13 libs when the system toolkit is absent.
+
+    glibc reads LD_LIBRARY_PATH at process start, so newly discovered lib dirs
+    require a one-time re-exec before importing llama_cpp.
+    """
     site_packages = Path(sys.prefix) / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
     nvidia_root = site_packages / "nvidia"
     lib_dirs = []
@@ -31,8 +35,11 @@ def _ensure_cuda_library_path() -> None:
     if not lib_dirs:
         return
     current = [part for part in os.environ.get("LD_LIBRARY_PATH", "").split(":") if part]
+    if all(path in current for path in lib_dirs):
+        return
     merged = lib_dirs + [part for part in current if part not in lib_dirs]
     os.environ["LD_LIBRARY_PATH"] = ":".join(merged)
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 _ensure_cuda_library_path()
@@ -52,7 +59,7 @@ def profile_environment(model_path: Path) -> dict[str, str]:
         "LOCAL_GGUF_CONTEXT": "8192",
         "LOCAL_GGUF_SEED": "0",
         "GENERATION_TEMPERATURE": "0",
-        "GENERATION_MAX_OUTPUT_TOKENS": "700",
+        "GENERATION_MAX_OUTPUT_TOKENS": "1600",
         "LOCAL_PLANNER_TEMPERATURE": "0",
         "LOCAL_PLANNER_MAX_OUTPUT_TOKENS": "512",
         "AUTO_EVALUATOR_TEMPERATURE": "0",
@@ -113,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     env = {**os.environ, **profile_environment(model_path)}
     print(f"Profile: {local_gguf.LOCAL_PROFILE_VERSION}\nModel: {local_gguf.MODEL_ID}\n"
           f"Revision: {local_gguf.MODEL_REVISION}\nSHA-256: {local_gguf.MODEL_SHA256}\n"
-          "Context: 8192; seed/temperature: 0; writer/planner/Auto output caps: 700/512/2400.", flush=True)
+          "Context: 8192; seed/temperature: 0; writer/planner/Auto output caps: 1600/512/2400.", flush=True)
     if args.check:
         print("Dependency/file checks passed. No weights loaded, inference, Auto or API call performed.", flush=True)
         return 0

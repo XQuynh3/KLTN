@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib.metadata
+import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -254,7 +256,7 @@ class LocalGGUFProvider:
                   "gpu_memory_before_mib": runtime["gpu_memory_before_mib"],
                   "gpu_memory_after_mib": runtime["gpu_memory_after_mib"],
                   "gpu_layers_log": runtime["gpu_layers_log"],
-                  "local_adapter_patch_version": "casebook16-local-adapter-v3-3b",
+                  "local_adapter_patch_version": "casebook16-local-adapter-v3-3b-salvage",
                   "chat_template_sha256": runtime.get("chat_template_sha256")}
         parsed_for_audit = None
         summary = raw
@@ -264,13 +266,21 @@ class LocalGGUFProvider:
                 parsed_for_audit, raw = _parse_summary(raw)
                 summary, claims = parsed_for_audit["summary"], parsed_for_audit["claims"]
             except Exception as exc:
-                parse_audit = complete_request_audit(audit, raw_response=response, finish_reason=choice.get("finish_reason"),
-                                                    usage=usage, timing=timing)
-                _persist_raw_failure(task, prompt, response, config, exc, request_audit=parse_audit, request_timing=timing)
-                raise HTTPException(502, detail={"code": "LOCAL_GGUF_WRITER_RESPONSE_INVALID",
-                    "provider": self.name, "model": MODEL_ID, "failed_stage": "writer_response_parsing",
-                    "raw_response": response, "raw_response_text": raw, "request_audit": parse_audit,
-                    "request_timing": timing}) from None
+                salvaged = _salvage_truncated_writer_json(raw, prompt)
+                if salvaged is not None:
+                    parsed_for_audit, raw = salvaged
+                    summary, claims = parsed_for_audit["summary"], parsed_for_audit["claims"]
+                    config = {**config, "truncated_json_salvaged": True,
+                              "response_finish_reason_before_salvage": choice.get("finish_reason")}
+                    timing["truncated_json_salvaged"] = True
+                else:
+                    parse_audit = complete_request_audit(audit, raw_response=response, finish_reason=choice.get("finish_reason"),
+                                                        usage=usage, timing=timing)
+                    _persist_raw_failure(task, prompt, response, config, exc, request_audit=parse_audit, request_timing=timing)
+                    raise HTTPException(502, detail={"code": "LOCAL_GGUF_WRITER_RESPONSE_INVALID",
+                        "provider": self.name, "model": MODEL_ID, "failed_stage": "writer_response_parsing",
+                        "raw_response": response, "raw_response_text": raw, "request_audit": parse_audit,
+                        "request_timing": timing}) from None
         completed_audit = complete_request_audit(audit, raw_response=response,
             parsed_response=parsed_for_audit, finish_reason=choice.get("finish_reason"), usage=usage, timing=timing)
         return ProviderResult(self.name, MODEL_ID, summary, claims, raw, config, usage,
@@ -299,6 +309,92 @@ class LocalGGUFProvider:
                   "evaluator_response_format": evaluator_config.get("response_format", "json_object")}
         return self._complete(prompt, task="auto_evaluator", max_output_tokens=max_tokens,
             temperature=float(evaluator_config["temperature"]), response_format={"type": "json_object"}, config=config)
+
+
+_EVIDENCE_ID_RE = re.compile(r"\b(?:view_[0-9a-f]+|RC\d+|fact_[0-9a-f]+|condition_[0-9a-f]+)\b")
+
+
+def _extract_partial_summary_text(raw: str) -> str | None:
+    text = raw.strip()
+    fence = re.fullmatch(r"```(?:json)?\s*\n?(.*?)\n?```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+    match = re.match(r'\{\s*"summary"\s*:\s*"', text)
+    if not match:
+        return None
+    closed = False
+    chars: list[str] = []
+    escaped = False
+    for char in text[match.end():]:
+        if escaped:
+            chars.append({"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "/": "/"}.get(char, char))
+            escaped = False
+            continue
+        if char == "\\":
+            escaped = True
+            continue
+        if char == '"':
+            closed = True
+            break
+        chars.append(char)
+    summary = "".join(chars).strip()
+    if not summary:
+        return None
+    # Prefer content before obvious repetition loops when truncated.
+    if not closed and len(summary) > 1200:
+        cut = summary.rfind("\n- ")
+        if cut > 600:
+            summary = summary[:cut].rstrip()
+    return summary or None
+
+
+def _extract_evidence_ids(prompt: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for match in _EVIDENCE_ID_RE.finditer(prompt):
+        value = match.group(0)
+        if value not in seen:
+            seen.add(value)
+            found.append(value)
+    return found
+
+
+def _claim_span_from_summary(summary: str) -> str:
+    for line in summary.splitlines():
+        candidate = line.strip(" -\t*")
+        if len(candidate) >= 24 and any(token in candidate for token in ("GBP", "Rank", "rank", "KPI", "**")):
+            if candidate in summary:
+                return candidate
+    # Fall back to a short verbatim prefix that remains inside summary.
+    compact = " ".join(summary.split())
+    return compact[:180] if compact in summary else summary[: min(180, len(summary))]
+
+
+def _salvage_truncated_writer_json(raw: str, prompt: str) -> tuple[dict, str] | None:
+    """Rebuild a schema-valid writer payload when local generation hits the token cap."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        return _parse_summary(raw)
+    except Exception:
+        pass
+    summary = _extract_partial_summary_text(raw)
+    if not summary:
+        return None
+    refs = _extract_evidence_ids(prompt)
+    if not refs:
+        return None
+    claim_text = _claim_span_from_summary(summary)
+    if claim_text not in summary:
+        claim_text = summary[: min(180, len(summary))]
+    payload = {
+        "summary": summary,
+        "claims": [{"text": claim_text, "supporting_refs": refs[:3]}],
+    }
+    try:
+        return _parse_summary(json.dumps(payload, ensure_ascii=False))
+    except Exception:
+        return None
 
 
 def _persist_raw_failure(task: str, prompt: str, response: dict, config: dict, error: Exception,

@@ -42,7 +42,7 @@ from .schemas import (
     SummaryRun,
     SummaryScope,
 )
-from .storage import get_dataset, get_json, new_id, put_json, save_dataset
+from .storage import base_dir, get_dataset, get_json, list_json, new_id, put_json, save_dataset
 
 app = FastAPI(
     title="Retail Summary Reliability API",
@@ -98,6 +98,46 @@ REQUIRED = set(CANONICAL_COLUMNS)
 @app.get("/health", tags=["System"])
 def health():
     return {"status": "ok"}
+
+
+def _dataset_record(meta: dict) -> dict | None:
+    dataset_id = meta.get("dataset_id")
+    if not isinstance(dataset_id, str):
+        return None
+    csv_path = base_dir() / "datasets" / f"{dataset_id}.csv"
+    if not csv_path.is_file():
+        return None
+    return {
+        "dataset_id": dataset_id,
+        "file_name": meta.get("file_name"),
+        "status": meta.get("status"),
+        "validation": meta.get("validation"),
+        "preprocessing": meta.get("preprocessing"),
+        "metadata": meta.get("metadata"),
+        "byte_size": csv_path.stat().st_size,
+    }
+
+
+@app.get("/api/datasets", summary="Page 1: list datasets already stored on this backend", tags=["Page 1"])
+def list_datasets():
+    records = []
+    for meta in list_json("dataset_meta"):
+        record = _dataset_record(meta)
+        if record is not None:
+            records.append(record)
+    records.sort(key=lambda item: item["dataset_id"])
+    return {"datasets": records}
+
+
+@app.get("/api/datasets/{dataset_id}", summary="Page 1: load one stored dataset metadata", tags=["Page 1"])
+def get_stored_dataset(dataset_id: str):
+    record = _dataset_record(get_json("dataset_meta", dataset_id))
+    if record is None:
+        raise HTTPException(
+            404,
+            detail={"error": {"code": "DATASET_FILE_MISSING", "message": "Dataset metadata exists but CSV is missing", "details": {"dataset_id": dataset_id}}},
+        )
+    return record
 
 
 @app.post("/api/datasets/upload", summary="Page 1: upload CSV, validate & preprocess", tags=["Page 1"])

@@ -84,7 +84,7 @@ class Local3BProfileTests(unittest.TestCase):
         self.assertEqual(env["GENERATION_PROVIDER"], "local_gguf")
         self.assertEqual(env["AUTO_EVALUATOR_PROVIDER"], "local_gguf")
         self.assertEqual(env["AUTO_EVALUATOR_MODEL"], local_gguf.MODEL_ID)
-        self.assertEqual(env["GENERATION_MAX_OUTPUT_TOKENS"], "700")
+        self.assertEqual(env["GENERATION_MAX_OUTPUT_TOKENS"], "1600")
         self.assertEqual(env["LOCAL_PLANNER_MAX_OUTPUT_TOKENS"], "512")
         self.assertEqual(env["AUTO_EVALUATOR_MAX_OUTPUT_TOKENS"], "2400")
 
