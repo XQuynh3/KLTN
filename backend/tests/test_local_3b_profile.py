@@ -93,9 +93,11 @@ class Local3BProfileTests(unittest.TestCase):
         with patch.object(launcher, "check_runtime"), patch.object(launcher, "verify_model"), \
                 patch.object(launcher.os, "chdir"), patch("dotenv.load_dotenv"), \
                 patch.object(launcher.Path, "exists", return_value=False), \
-                patch.object(launcher.os, "execve") as execute:
+                patch.object(launcher.os, "execve") as execute, \
+                patch.object(launcher, "ensure_evaluator_key") as setup_key:
             self.assertEqual(launcher.main(["--check"]), 0)
             execute.assert_not_called()
+            setup_key.assert_not_called()
 
     def test_missing_model_without_download_starts_no_backend(self):
         launcher = launcher_module()
@@ -111,12 +113,14 @@ class Local3BProfileTests(unittest.TestCase):
         with patch.object(launcher, "check_runtime"), patch.object(launcher, "verify_model"), \
                 patch.object(launcher.os, "chdir"), patch("dotenv.load_dotenv"), \
                 patch.dict(os.environ, {"DATA_DIR": "/keep/research/store", "AUTO_EVALUATOR_MODEL": "old14b"}), \
-                patch.object(launcher.os, "execve") as execute, patch.object(launcher.subprocess, "run") as child:
+                patch.object(launcher.os, "execve") as execute, patch.object(launcher.subprocess, "run") as child, \
+                patch.object(launcher, "ensure_evaluator_key", return_value="fixture-evaluator-access"):
             self.assertEqual(launcher.main(["--port", "8123"]), 0)
             executable, argv, env = execute.call_args.args
             self.assertEqual(argv, [executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8123", "--workers", "1"])
             self.assertEqual(env["AUTO_EVALUATOR_MODEL"], local_gguf.MODEL_ID)
             self.assertEqual(env["DATA_DIR"], "/keep/research/store")
+            self.assertEqual(env["EVALUATOR_API_KEY"], "fixture-evaluator-access")
             child.assert_not_called()
 
     def test_wrong_download_bytes_are_not_accepted(self):

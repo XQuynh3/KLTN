@@ -13,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = [
+    "tests/test_evaluator_setup.py", "tests/test_backend_environment.py",
     "tests/test_local_3b_profile.py", "tests/test_local_3b_share.py",
     "tests/test_dataset_serialization.py", "tests/test_local_gguf_provider.py",
     "tests/test_reference_anchor_manifest.py",
